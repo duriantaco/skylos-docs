@@ -1,0 +1,106 @@
+---
+title: "Validate a Skylos release"
+description: "Smoke-test an installed Skylos wheel and compare dead-code findings across scanner builds."
+---
+
+Use these checks when you change Skylos packaging or a language analyzer. The
+wheel smoke test exercises the installed CLI. The fuzzer checks how scanners
+report unused functions on generated call graphs.
+
+## Set up the source checkout
+
+These contributor tools are available on the Skylos source branch
+`feat/release-smoke-and-diff-fuzz`. Run the examples from the root of that
+checkout with Bash on Linux or macOS. Use Python 3.11 or newer, Go 1.22 or newer
+on `PATH`, and network access so pip can install build and runtime dependencies.
+Use the [pinned Go version](https://github.com/duriantaco/skylos/blob/feat/release-smoke-and-diff-fuzz/tools/release/go-version.txt)
+to match the release build.
+
+```bash
+git clone --branch feat/release-smoke-and-diff-fuzz https://github.com/duriantaco/skylos.git
+cd skylos
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e . build
+```
+
+## Smoke-test the installed wheel
+
+Build the release artifacts in a fresh directory and smoke-test the platform
+wheel selected for your machine.
+
+```bash
+dist_dir=$(mktemp -d)
+python tools/release/build_dist.py build --out "$dist_dir"
+env -u SKYLOS_GO_BIN python tools/release/build_dist.py smoke --dist "$dist_dir"
+```
+
+To verify an existing set of release artifacts, run
+`python tools/release/build_dist.py verify --dist "$dist_dir"`.
+
+The smoke command installs the wheel in a temporary virtual environment and runs
+`skylos doctor` and a static source scan outside the checkout. It checks for
+known Python, Go and TypeScript findings, including Python rule `SKY-D211`. It
+also checks that Java, PHP and Rust produce the expected definitions and that
+the bundled Go engine loads. The inner `skylos --gate` command must block on
+the fixture and exit `1`. The outer smoke command exits `0` when all checks pass.
+
+## Compare findings with the graph oracle
+
+For an editable install, build the Go engine into the active virtual environment
+so the all-language run can use it.
+
+```bash
+go build -C skylos/engines/go -trimpath -o "$VIRTUAL_ENV/bin/skylos-go" ./cmd/skylos-go
+SKYLOS_GO_BIN="$VIRTUAL_ENV/bin/skylos-go" \
+  python scripts/diff_fuzz_languages.py --language all --mode fp --trials 25 --seed 42
+```
+
+The oracle derives expected unused functions from reachability in the generated
+call graph. Use `fp` for reachable functions reported as dead, `fn` for missing
+reports on unreachable functions, or `both` for either mismatch. The supported
+languages are Python, TypeScript, JavaScript, Go, Java, Rust, PHP and Ruby.
+Use `--skylos /path/to/skylos` to select a different CLI build.
+
+The script exits `0` when it finds no mismatch in the selected mode, `1` when
+it finds a mismatch, and `2` when it cannot compare a scan. A mismatch prints a
+reduced graph's source files. The reduction preserves an original mismatch and
+stops when single deletions no longer help or the evaluation budget runs out.
+
+## Compare two scanner builds
+
+Install each revision in its own virtual environment. Set `BASELINE_SKYLOS` to
+the absolute path to the baseline CLI and point `CANDIDATE_SKYLOS` at the CLI you
+want to test. This example uses the Python API from the source checkout. Each
+build scans an independent copy of the same generated Python repo.
+
+```bash
+BASELINE_SKYLOS=/path/to/baseline/.venv/bin/skylos \
+CANDIDATE_SKYLOS="$VIRTUAL_ENV/bin/skylos" \
+env -u PYTHONPATH -u PYTHONHOME python - <<'PY'
+import os
+import sys
+
+from scripts.diff_fuzz_languages import (
+    ScanError,
+    _cli_scan_unused_functions,
+    fuzz_language_differential,
+)
+
+old_scan = _cli_scan_unused_functions([os.environ["BASELINE_SKYLOS"]], confidence=40)
+new_scan = _cli_scan_unused_functions([os.environ["CANDIDATE_SKYLOS"]], confidence=40)
+try:
+    failure = fuzz_language_differential("python", old_scan, new_scan, trials=25, seed=42)
+except ScanError as exc:
+    print(exc, file=sys.stderr)
+    raise SystemExit(2) from exc
+
+if failure is None:
+    print("The scans agreed on the sampled graphs.")
+else:
+    print(f"Seed {failure.seed}, trial {failure.trial}. {failure.summary}")
+    for path, source in sorted(failure.rendered_files.items()):
+        print(f"--- {path} ---\n{source}")
+    raise SystemExit(1)
+PY
+```

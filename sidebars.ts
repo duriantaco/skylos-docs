@@ -101,6 +101,7 @@ const sidebars = {
         'guides/understanding-output',
         'guides/postgresql',
         'guides/how-it-works',
+        'guides/release-validation',
         'guides/penalty-system',
         'guides/legacy-codebase',
       ],

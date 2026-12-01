@@ -13,6 +13,7 @@ Documentation for Skylos - a static analysis tool for Python, TypeScript, JavaSc
 | [CLI Reference](docs/cli-reference.mdx) | Command chooser, commands, flags, and exit codes |
 | [Cleanup](docs/cleanup.mdx) | Review detector evidence, organize local plans, preview supported edits, and record observed checks |
 | [Release Reliability](docs/release-reliability.mdx) | Source GPU contracts and exact built-artifact preflight |
+| [Validate a Skylos release](docs/guides/release-validation.mdx) | Installed-wheel smoke test and dead-code fuzzing for Skylos contributors |
 | [AI Features](docs/ai-features.mdx) | In-loop verification, AI remediation, local LLM setup |
 | [Why Skylos](docs/why-skylos.mdx) | Comparison with other tools |
 
