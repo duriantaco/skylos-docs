@@ -621,6 +621,7 @@ Go-specific rules scan `.go` files. Secrets and cross-language rules also scan t
 | `SKY-Q412` | Unresolved pnpm Catalog Reference | MEDIUM | package.json | A workspace member declares `catalog:`, `catalog:default` or `catalog:<name>` for a package the referenced catalog does not define |
 | `SKY-Q413` | Referenced Optional Peer Dependency | LOW | TypeScript, JavaScript, package.json | A peer marked optional in peerDependenciesMeta is imported by a static runtime import; type-only, dynamic and guarded loads stay quiet and packages with subpath exports are skipped |
 | `SKY-Q414` | Unresolved Import | MEDIUM | TypeScript, JavaScript, Vue/Svelte/Astro scripts | A literal relative or path-alias import, `export … from`, `require()` or `import()` names no file; existing assets, virtual modules, ambient `declare module` and unreadable bundler aliases stay quiet; bare packages are SKY-Q408 |
+| `SKY-Q415` | Repository Comment and Docstring Density | LOW | Analyzed source | Full repository quality scans show one advisory when comments and Python docstrings cover at least 20% of nonblank source lines. Each line counts once, including lines with inline comments. |
 | `SKY-Q501` | God Class | MEDIUM | Python | 20 methods / 15 attributes |
 | `SKY-Q502` | Class Too Large | MEDIUM | Python | Class has too many methods or attributes for maintainable ownership |
 | `SKY-Q503` | Unused PostgreSQL SELECT CTE | LOW | PostgreSQL | A read-only common table expression feeds only unused CTEs or has no reader. |
