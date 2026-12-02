@@ -1,14 +1,42 @@
 ---
 title: "Cloud Platform"
-description: "When to use Skylos Cloud, what it adds, and how it fits with the local CLI."
+description: "What every Skylos Cloud component is for, how to set it up in 5 steps, and how to use it with the Skylos CLI."
 ---
 
-Skylos is local-first. The CLI does the analysis on your machine or in CI. **Skylos Cloud** is the hosted layer that stores scan results, applies shared project policy, tracks issues over time, and gives your team one place to review and act.
+Skylos is local-first: the open-source CLI runs analysis on your machine or in CI. **[Skylos Cloud](https://skylos.dev)** is the optional web platform for teams. It stores scan history across branches, enforces shared pull-request quality gates and policies, tracks team decisions, and generates compliance evidence.
+
+:::tip Free Tier & 14-Day Trial
+New workspaces start with a **14-day Workspace trial** and **50 credits** — no card required, nothing renews automatically. Uploading scans never costs credits. See [Billing & Credits](/billing).
+:::
+
+---
+
+## Skylos Cloud Components at a Glance
+
+Skylos Cloud is organized into four areas in the sidebar:
+
+| Area | Component | What it is for | How you use it |
+|---|---|---|---|
+| **Code** | **Home & Projects** | See which repositories need attention and view each project's overview, branches, and scan history. | Sign in at [skylos.dev](https://skylos.dev), create a workspace, add a repository or run `skylos cloud`, then pick a project on **Home**. |
+| **Code** | **Pull requests** | Block pull requests that fail your team's quality gate and see exactly why a PR passed or failed. | Run `skylos cicd init`, install the Skylos GitHub App, and merge the workflow. Every PR gets an automatic check. |
+| **Code** | **Issues** | View and triage open security, secret, quality, AI-code, and dead-code findings across repos and branches. | Filter by repo, branch, or severity, inspect the code snippet and flow steps, copy a fix brief, or assign a teammate. |
+| **Code** | **Supply chain** | Track third-party dependencies, known CVEs, malware alerts, license rules, and install protections across repos. | Upload scans with dependency checks enabled (`skylos cloud` or CI) and review alerts in **Supply chain**. |
+| **AI** | **Coding agents** | Track coding-agent check runs (`skylos done`) and see how often agent edits pass or get blocked. | Enable Skylos hooks / `skylos done` in your repo and upload from CI or `skylos cloud`. |
+| **AI** | **AI app safety** | Review safety guardrail scores and OWASP LLM / Agentic coverage for AI features in your own apps. | Upload `skylos defend` runs from CI and review results under **AI app safety**. |
+| **AI** | **Deep scans** | Run an on-demand AI-assisted security review across a repository. | Start a deep scan from the **Deep scans** page (uses credits) and review the findings report. |
+| **Governance** | **Policy** | Manage one shared quality gate and rule set across the workspace or per project, with full change history. | Open **Policy** (Admins/Owners) to set what always blocks, new-issue limits, coding-agent rules, custom rules, and fix-by deadlines. |
+| **Governance** | **Not fixing** | Track issues your team decided not to fix, with reasons, approvals, and expiry dates. | Click **Not fixing this** on any issue; on the Workspace plan, requests go to an Admin or Owner for approval. |
+| **Governance** | **Audit evidence** | Review a complete log of gate runs, policy changes, gate overrides, and access reviews. | Open **Audit evidence** to inspect or export the audit log, or verify signed check verdicts before deploying (`skylos verify-verdict`). |
+| **Governance** | **Compliance reports** | Create downloadable compliance evidence packets (such as SOC 2 evidence) from your scan history. | Open **Compliance reports**, choose projects and a date range, and download the packet (uses credits). |
+| **Workspace** | **Fixes & cleanup** | Speed up fixes with ready-to-paste agent fix briefs, automatic fix PRs, and weekly cleanup PRs. | Copy a **Fix brief** from any issue, or enable automatic fix / weekly cleanup PRs in project settings. |
+| **Workspace** | **Settings & Integrations** | Manage team members and roles, SSO/2FA, tokens, and external integrations. | Under **Settings**, invite teammates, assign roles, and connect GitHub, Slack, Discord, Jira, or webhooks. |
+| **Workspace** | **Billing & Credits** | Manage your Free or Workspace plan, view credit costs, and buy credit packs. | Open **Billing** in the sidebar (or run `skylos credits` in your terminal). |
+
+---
 
 ## Start Here: `skylos cloud`
 
-Skylos Cloud takes five steps, in this order, from your repository folder.
-No token to copy.
+Set up Skylos Cloud in five steps from your repository folder — no token to copy:
 
 ```mermaid
 flowchart TD
@@ -22,13 +50,19 @@ flowchart TD
 
 | Step | Run or do | What happens |
 |:---|:---|:---|
-| 1. Upload your first scan | `skylos cloud` | Your browser opens skylos.dev. Sign in, then pick or create the project for this repo. Back in the terminal, Skylos scans with every check and uploads the findings (not your code). |
-| 2. Open your results | Click the `Open:` link it prints | The scan in your dashboard: its gate result and every issue. Find it again later at [skylos.dev/dashboard](https://skylos.dev/dashboard). |
-| 3. Add the pull request check | `skylos cicd init` | Writes `.github/workflows/skylos.yml` and prints the next steps: the `git` commands that open a pull request with it, and the GitHub App link. |
-| 4. Install the GitHub App, then merge | Open the GitHub App link it printed | Install the Skylos GitHub App on the repo before you merge that pull request. CI then uploads with its GitHub identity (OIDC), so there is no token or secret to add. |
-| 5. Make the check required | `skylos setup` | Run it after the merge (it uses the GitHub CLI, `gh`). A pull request that fails the Skylos check can no longer merge. |
+| 1. Upload your first scan | `skylos cloud` | Opens `skylos.dev` in your browser. Sign in and pick or create the project for this repo. Skylos scans locally with every check and uploads the findings (not your full repository). |
+| 2. Open your results | Click the `Open:` link it prints | Opens the scan in your dashboard showing its gate result and every issue. Return anytime at [skylos.dev/dashboard](https://skylos.dev/dashboard). |
+| 3. Add the pull request check | `skylos cicd init` | Writes `.github/workflows/skylos.yml` and prints the git commands to open a PR plus the GitHub App link. |
+| 4. Install the GitHub App, then merge | Open the GitHub App link | Installs the Skylos GitHub App on the repo so CI uploads automatically with its GitHub identity (no token or secret needed). |
+| 5. Make the check required | `skylos setup` | Run after merging (uses the GitHub CLI, `gh`). Pull requests that fail the Skylos check can no longer merge. |
 
-The end of step 1 looks like this:
+:::note Report-only laptop uploads vs verified CI scans
+A scan uploaded from your laptop (`skylos cloud`) is saved for review (**report only**) and never blocks a merge or changes the official project verdict. Only verified CI scans block pull requests and mark issues fixed.
+:::
+
+### What You See
+
+After running `skylos cloud`, the CLI prints the findings tables followed by the branch gate and a link to the dashboard:
 
 ```text
 ✓ Scan saved · gate (not blocking): fail
@@ -37,36 +71,7 @@ The end of step 1 looks like this:
   Next: to block pull requests, run skylos cicd init and merge the workflow it writes.
 ```
 
-A scan from your machine is saved for review but never blocks a merge; only CI
-scans do. Upload again any time with `skylos cloud`.
-
-The rest of this section is about step 1.
-
-`skylos cloud` runs every check (`-a`), shows the findings, uploads them to
-Skylos Cloud, then prints this branch's quality gate and one link to it.
-
-- First run: it opens your browser to log in and pick the project for this repo.
-- Checks: every check (`-a`), unless you name some.
-  `skylos cloud --danger --secrets` runs only those.
-- Sends: findings with file paths and code snippets of up to 7 lines (none for
-  secrets), the branch, the commit, the git author email of each flagged line,
-  and a map of your functions and classes (names, files, lines, sizes, which
-  calls which). Not your repository.
-- Exit code: 0 even when the gate fails. Add `--gate` to exit 1 on a failed
-  gate (use this in CI).
-- Takes the same scan flags as `skylos .`, e.g. `skylos cloud src --exclude build`.
-- No terminal and no sign-in: it stops before scanning and exits 1 with
-  "Skylos Cloud sign-in required. Run skylos cloud PATH in a terminal without
-  output-format flags to sign in in your browser, then retry." In GitHub
-  Actions or GitLab CI it uses the CI identity (OIDC); other CI systems use a
-  `SKYLOS_TOKEN` secret.
-
-### What You See
-
-`skylos cloud` prints the findings tables, like `skylos . -a`, then the gate
-for this branch.
-
-Failed gate on a branch:
+Verified CI scans show the blocking branch gate:
 
 ```text
 ✗ Quality gate on feat/login: FAILED (was PASSED on 24 Oct 15:38 UTC, 1ba9895) · 1 critical security issue
@@ -74,332 +79,133 @@ Failed gate on a branch:
   Next: fix the issues behind the failed gate, then run skylos cloud again.
 ```
 
-The issues are in the findings tables printed above these lines.
-
-Passed gate on main, no CI yet:
-
-```text
-✓ Quality gate on main: PASSED (was FAILED on 24 Oct 15:38 UTC, 1ba9895)
-  Open: https://skylos.dev/dashboard/projects/<project>
-  Next: skylos cicd init — adds a Skylos check to every pull request.
-```
-
-When you upload `main` from your laptop with your `skylos login` token, one
-more line says the upload is unverified: it is shown in Skylos Cloud but does
-not set the project verdict or mark issues fixed.
-
-The link opens the project Overview for that branch: the gate, why it failed,
-and how it changed since the last run.
-
 ### Use It In CI
+
+`skylos cloud` exits `0` by default even when the Cloud gate fails. Add `--gate` to exit `1` when the Skylos Cloud gate fails:
 
 ```bash
 skylos cloud --gate
 ```
 
-`--gate` makes the command exit 1 when the Skylos Cloud gate fails, so the CI
-job fails too. That gate is your project's policy in Skylos Cloud.
-`skylos . --gate` is a different, local gate: it uses the limits in your
-`[tool.skylos.gate]` config and uploads nothing.
+- `skylos cloud --gate` enforces your **Skylos Cloud** project policy.
+- `skylos . --gate` enforces your **local** `[tool.skylos.gate]` config and uploads nothing.
+- In CI platforms without built-in GitHub/GitLab OIDC, create a project token under **Project → Settings → Tokens**, select **Mark for CI**, and set it as `SKYLOS_TOKEN`. (Never mark a developer-laptop token for CI.)
 
-Set `SKYLOS_TOKEN` to a project token in CI systems without OIDC. In the
-project's Settings, select **Mark for CI** on that token. Uploads with an
-unmarked token are unverified: they show in Skylos Cloud, but they don't
-publish a check or mark issues fixed. Never mark a token that is on a
-developer machine.
+### Run Only Specific Checks
 
-Skylos Cloud does not accept GitHub OIDC uploads from ordinary `pull_request`
-jobs. For a check on every GitHub pull request, use the workflow from
-`skylos cicd init`. See [CI/CD Integration](/ci-cd).
-
-### The Manual Form: `--upload`
+Pass any standard scan flags to `skylos cloud`, or use `--upload` manually:
 
 ```bash
+skylos cloud --danger --secrets
+skylos cloud src --exclude build
 skylos . --danger --secrets --upload
 ```
 
-`--upload` on a scan is the manual form of `skylos cloud`: it uploads exactly
-the checks you picked.
+---
 
-## Which Commands Talk To Skylos Cloud
+## How to Use Each Cloud Component
 
-You only need `skylos cloud`. The rest are for control:
+### Workspace, Projects & Roles
 
-| Command | Use it to |
-|:---|:---|
-| `skylos cloud` | scan, upload, see the gate (the one to remember) |
-| `skylos login` | switch to another project |
-| `skylos whoami` | see which account and project you are connected to |
-| `skylos project <command>` | manage the project linked to this repo |
-| `skylos upload --retry` | resend uploads that did not finish |
-| `skylos sync` | pull the project's Cloud policy into the repo |
-| `skylos credits` | check your credit balance |
-| `--upload` on a scan | the manual form of `skylos cloud`: uploads exactly the checks you picked |
+- **Workspaces:** Sign in with GitHub at [skylos.dev](https://skylos.dev), name your workspace, and switch workspaces from the top of the sidebar.
+- **Projects:** Each connected repository appears on **Home**. Open any project to browse its **Overview**, **Issues**, **Pull requests**, **Scans**, **Scanner proof**, and **Settings** tabs.
+- **Roles (`Settings → Members & teams`):**
+  - **Viewer:** Read scans, issues, trends, reports, and the audit log.
+  - **Member:** Add projects, upload scans, comment/assign issues, mark "Not fixing" (or request approval), and spend credits.
+  - **Admin:** Approve exception requests, use **Merge anyway** on a failed gate, edit policies and custom rules, configure integrations/tokens, invite/remove members, and enable fix PRs.
+  - **Owner:** Everything above plus billing, credit purchases, SSO/2FA requirements, and workspace deletion.
 
-Scans never upload unless you run `skylos cloud` or add `--upload`. For every
-network request the CLI can make, see
-[What leaves your machine](https://github.com/duriantaco/skylos/blob/main/docs/privacy-and-network.md).
+### Pull Requests, Quality Gate & "Merge Anyway"
 
-## Do I Need A Key To Pass The Gate?
+- Every pull request scanned in CI receives a **PASS** or **FAIL** gate based on your policy.
+- Click a PR in **Pull requests** (or the GitHub check link) to see which new findings blocked it.
+- On the Workspace plan, an Admin or Owner can override a failed gate using **Merge anyway** with a required reason; the override is recorded permanently in the audit log.
 
-No. A token only lets you upload. The gate passes when the issues that fail it
-are fixed. On the Workspace and Enterprise plans, a workspace admin or owner can
-override a failed gate in Skylos Cloud (Merge anyway); they must give a reason, and it is
-recorded with the scan.
+### Issues, "Not Fixing" & Fix Briefs
 
-## More Cloud Guides
+- Click any finding in **Issues** to see why it was flagged, its code snippet and flow steps, and a ready-to-copy **Fix brief** for Claude Code, Codex, or Cursor.
+- To accept risk or mark a false positive, click **Not fixing this**, enter a reason, and set an expiry date (Admins/Owners approve requests on the Workspace plan).
+- Select **This looks wrong** on any finding to report a false positive.
 
-If you want the full repo-to-dashboard flow, read:
+### Supply Chain & Exposure Map
 
-- [CLI to Dashboard Workflow](/cloud-workflow)
-- [Authentication](/authentication)
-- [Enterprise Trust](/enterprise-trust)
-- [CI/CD Integration](/ci-cd)
+Open **Supply chain** to see vulnerable packages, install protections, and malware alerts across repositories.
 
-:::tip New Users
-Your first workspace gets a **14-day Workspace trial** with **50 credits**: no card, and nothing renews or charges you. You can start with `skylos cloud` and add deeper GitHub integration later. See [Billing & Credits](/billing).
-:::
+#### Supply-Chain Exposure Map
 
-## Use Local Only vs Add Cloud
+When a package version used in your branches is reported as malware, the **Exposure Map** (Workspace plan) helps you see which branches and CI workflows were affected and gives you a step-by-step response checklist (isolate affected machines, remove persistence, revoke tokens, rotate secrets, and re-scan from CI to close the alert).
 
-| If you want... | Use this |
-|---|---|
-| Local scan only | `skylos .` |
-| Local security, secrets, quality, and AI-defect checks | `skylos . --danger --secrets --quality --ai-defects` |
-| Local exit-code enforcement only | `skylos . --gate` |
-| Upload a scan and see this branch's gate | `skylos cloud` |
-| Switch this repo to another cloud project | `skylos login` |
-| Upload only some checks | `skylos cloud --danger --secrets` |
-| Compare Skylos with an existing scanner without replacing its gate | `skylos compare . --against incumbent.sarif --upload` |
-| Pull project policy and suppressions into the repo | `skylos sync pull` |
-| Inspect which project this repo is linked to | `skylos project status` |
+- **From an alert:** Click **Show what it reached and what to rotate** on an open alert (or **What it reached** on a resolved alert).
+- **Check a package not in the feed yet:** Enter an npm/PyPI package name and exact version (or a GitHub Action and ref) and click **Map exposure**.
+- **Export:** Use **Download Markdown** or **Download CSV** to attach the report to an incident ticket.
 
-Stay local when you only need a fast developer or CI scan.
-
-Add the cloud when you need:
-- scan history
-- shared suppressions
-- project policy managed in the dashboard
-- issues and exception workflows
-- trends across branches and time
-- GitHub-native features such as OIDC, the GitHub App, deep links, or PR checks
-
-## What Cloud Adds
-
-### Workspace Views
-
-The workspace sidebar groups pages by job:
-- **Code:** `Home`, `Pull requests`, `Issues`, `Supply chain`
-- **AI:** `Coding agents` (see [Coding Agents](#coding-agents)), `AI app safety`, `Deep scans` (coming soon)
-- **Governance:** `Policy`, `Not fixing`, `Audit evidence`, `Compliance reports`
-- **Workspace:** `Settings`, `Billing`
-
-Older pages open from the page that owns them now: all uploads from
-`Pull requests`, `Trends` from `Home`, and `Rules` from `Policy`.
-
-`Supply chain` shows packages your branches use that were later reported as malware, each repository's install protections, and the [exposure map](#supply-chain-exposure-map) for an alert. See [Supply Chain](/supply-chain#in-skylos-cloud).
-
-### Project Views
-
-Each project currently has tabs for:
-- `Overview`
-- `Scans`
-- `Issues`
-- `Suppressions`
-- `Defense`
-- `Provenance`
-- `Scanner proof`
-- `Settings`
-
-The **Scanner proof** tab stores bounded, tamper-evident comparison receipts from `skylos compare --upload`. Use it to evaluate Skylos beside an incumbent scanner on the same revision before changing a required gate. See [Scanner Comparison](/scanner-comparison).
-
-### Project Settings
-
-`Dashboard -> Settings` is the project-management surface for:
-- repository URL
-- API key rotation
-- GitHub App installation
-- Slack and Discord notifications
-- team members
-- workspace/project policy
-- policy inheritance
+See [Supply Chain](/supply-chain#in-skylos-cloud) for full usage notes.
 
 ### Coding Agents
 
-`Coding agents` is one page for the pull requests your coding agents write,
-from the `skylos done` results uploaded with your scans. It shows how many
-pull requests were checked and how many were blocked at least once, by agent,
-by reason and by week. Each number opens the pull requests it counts.
+Open **Coding agents** to view the pull requests written by your coding agents (from `skylos done` results uploaded with your scans). It shows how many pull requests were checked and how many were blocked at least once — broken down by agent, by reason, and by week. Clicking any count opens the matching pull requests.
 
-`Agent checks`, opened from there, lists each pull request with one verdict
-and its reason: `Blocked` (`Failed` where merges are not blocked),
-`Didn't finish`, `Overridden` or `Passed`. `Overridden` means a person
-overrode the gate so the pull request can merge. It has its own count and is
-not counted as failed or unfinished. A blocked check's page opens with
-**Fix first**: the first failing check, how to fix it, and a command such as
-`skylos done --base origin/main` to run in your copy of the branch before you
-push.
-
-Done gate policy and history need a paid plan. `skylos done` itself is free.
+**Agent checks** lists each pull request with a clear verdict (`Blocked` / `Failed`, `Didn't finish`, `Overridden`, or `Passed`). Opening a blocked check leads with **Fix first**: the first failing check, how to fix it, and the exact command (such as `skylos done --base origin/main`) to run locally before pushing.
 
 ### Verified Stacks and the Skylos Compiler
 
-Both need a paid plan and a project for the whole repository, connected
-through the Skylos GitHub App. A workspace owner or admin turns them on in the
-project's **Settings → Verified Stacks**. The checks run in your own CI, and
-Skylos never charges per pull request, layer or stack.
+Available on paid plans for repositories connected through the Skylos GitHub App. A workspace Owner or Admin enables them under **Project → Settings → Verified Stacks**.
 
-**Verified Stacks** posts the **Skylos Verified Stack** check on every layer of
-a GitHub stacked pull request. A layer passes when your CI ran `skylos done` on
-its exact commit and every blocking check passed. The stack passes only when
-every layer does. When a layer fails, every layer's check title names it, for
-example "Blocked by #203: 1 flaky test", and that layer's check says what
-failed and what to do next. Done runs when a layer is opened, reopened, pushed
-or retargeted. Editing its title or description, or marking it ready for
-review, does not start a run. A stack over your large-change limits also waits
-until a person approves each layer's current commit: a maintainer with write
-access who is not the layer's author, a bot or an AI reviewer.
+- **Verified Stacks** posts a **Skylos Verified Stack** check on every layer of a stacked GitHub pull request. A layer passes when CI ran `skylos done` on its exact commit and all blocking checks passed; the stack passes only when every layer passes. If one layer fails, every layer's check names which layer is blocking and what to fix.
+- **Compile large agent pull requests** splits a large agent PR into a stack of smaller draft PRs opened by the Skylos GitHub App when you add the `skylos:compile` label. Every edit lands in one part, the final files match the original PR, and each part's commit passes your tests. Works on private and internal repositories.
 
-**Compile large agent pull requests** turns a large agent pull request into a
-stack of small draft pull requests, opened by the Skylos GitHub App:
+### Policy, Custom Rules & Cloud Sync
 
-- Adding the `skylos:compile` label compiles the pull request's current head. A push or another label does not. To compile a new head, remove the label and add it again.
-- When the pull request has several commits, the parts follow the agent's own commits.
-- Every edit lands in exactly one part, the final files are identical to the original, and each part's commit passed your tests.
-- Each draft opens with three short lines: which part it is, the tests its commit passed and what was not checked, and what to do.
-- The source pull request gets one comment, which links the stack's page in Skylos. The source stays open until someone closes it.
-- A new compile closes the earlier stack's drafts with "Superseded by #N." Their branches are kept.
-- The source pull request's author cannot approve the compiled layers.
-- If the source pull request changes after compiling, the stack's check stops passing and says to re-label it.
-- When there is no useful split, or the pull request cannot be compiled, the run ends green with a one-line notice. A failed compile says what failed and what to do next.
-- Compiling works on private and internal repositories only.
+- Under **Policy**, Admins and Owners set what always blocks, how new issues are gated, quality limits, coding-agent rules, supply-chain rules, custom rules, and fix-by deadlines.
+- Project-specific overrides live under **Project → Settings**.
+- Pull your Cloud policy into your repository locally with `skylos sync pull` (preview first with `skylos sync pull --dry-run`). See [Project Policy](/project-policy) and [Custom Rules](/custom-rules).
 
-Skylos checks its workflow files in your repository byte for byte. After a
-Cloud release changes them, as the 28 November 2026 release did, install the
-current files on the default branch and rebase open layers onto it. Until
-then, stack checks say "The approved Skylos workflows were not found on the
-default branch." and compiling is refused. Skylos provides the files when it
-sets this up with you; email `founder@skylos.dev` for the current ones.
+### Fixes, Audit Evidence & Compliance Reports
 
-### Enterprise Trust Controls
+- **Automatic fixes & weekly cleanup:** On the Workspace plan, Admins/Owners can trigger fix pull requests or enable weekly cleanup PRs in project settings.
+- **Audit evidence:** Review gate verdicts, overrides, policy edits, and access reviews under **Audit evidence**.
+- **Compliance reports:** Generate downloadable compliance evidence packets (such as SOC 2 packets) under **Compliance reports** (uses credits). See [Compliance Reports](/compliance-reports).
+- **Deploy-time verification:** Verify a signed Cloud check verdict in your deploy pipeline with `skylos verify-verdict`.
 
-Skylos Cloud also provides the current trust foundations needed for a security-team pilot:
+### Integrations, Notifications & Billing
 
-- role-based workspace access
-- project API keys and GitHub OIDC upload paths
-- server-side upload attribution
-- audit events for mutating governance workflows
-- audit export foundations
-- project policy and suppression governance
+- **Integrations (`Settings → Integrations`):** Connect GitHub, Jira, Slack, Discord, and webhooks.
+- **Security (`Settings → Security`):** Owners can require two-factor authentication (2FA) or configure single sign-on (SSO).
+- **Plans & credits (`Billing`):** Compare Free vs Workspace limits, upgrade or manage plans, and purchase credit packs. See [Billing & Credits](/billing).
 
-For the full buyer-facing view, including what exists today and what remains on the enterprise roadmap, see [Enterprise Trust](/enterprise-trust).
+---
 
-### Supply-Chain Exposure Map
+## Cloud CLI Commands
 
-When a package version your branches use is reported as malware, the
-exposure map shows what it could have reached and what to do first. It
-needs the Workspace or Enterprise plan. The database enforces the same
-limit, so on Free the CI job lists and upload history behind the map cannot
-be read through the API either. Malware alerts themselves appear on every
-plan; on Free the alert says the map needs the Workspace plan.
+You only need `skylos cloud` day to day. Use the rest when you want extra control:
 
-Open it from the `Supply chain` page:
+| Command | What it is for |
+|:---|:---|
+| `skylos cloud [PATH]` | Scan with every check, upload findings, and print this branch's Cloud gate and dashboard link. |
+| `skylos cicd init` | Write the CI workflow that uploads verified scans and blocks failing pull requests. |
+| `skylos login` | Sign in or switch which Skylos Cloud project this repository is linked to. |
+| `skylos whoami` | Show the signed-in account and active project for this repository. |
+| `skylos project <status\|list\|use\|create\|unlink>` | View, switch, create, or unlink the Skylos Cloud project for this repo. |
+| `skylos sync <connect\|pull\|setup\|upgrade>` | Pull your project's Cloud policy into the repository. |
+| `skylos upload --retry` (`--list`) | List or resend interrupted uploads saved locally (kept for 7 days, never duplicated). |
+| `skylos credits` | Check your workspace credit balance from the terminal. |
+| `skylos verify-verdict BUNDLE` | Verify a signed Skylos Cloud check verdict before deploying. |
+| `--upload` on a scan | Manual upload mode: sends only the exact checks you ran. |
 
-- **From an alert:** `Show what it reached and what to rotate` on an open
-  alert, or `What it reached` on a resolved one. Alert webhooks
-  (`dependency.malicious_detected`) carry an `exposure_url` link to the map.
-- **For a report that is not in the feed yet:** open
-  `Check a package or GitHub Action that is not in the feed yet`, choose a
-  package (npm or PyPI, name and exact version) or a GitHub Action (name and
-  ref), and click `Map exposure`.
+---
 
-The map is built from what your uploads sent: each branch's package list,
-its CI job list (`ci_inventory`) and its agent hooks (`agent_hooks`). Upload
-with dependency checks on (`skylos cloud` or `skylos . -a --upload`) so
-those blocks are there. Package lists need a Skylos CLI newer than 5.4.0
-(the next Skylos release); 5.4.0 and older don't send them, and the
-`Supply chain` page says which version your latest upload came from.
+## What Leaves Your Machine
 
-| Section | What it shows |
-|---|---|
-| Read before acting | A lockfile entry is not proof of install; developer machines are not covered (the map reads CI uploads only); commits that were never uploaded are blind spots; feeds can be wrong. History starts at the first upload after the exposure map became available, so earlier commits are not covered |
-| What to do, in this order | 1. Isolate self-hosted runners and machines. 2. Remove persistence: agent and editor hooks and MCP servers on uploaded branches, and the version itself. 3. Revoke exposed tokens, only after steps 1 and 2, because some 2026 worms wipe the machine when their stolen GitHub token is revoked. 4. Rotate secrets, most privileged first. 5. Check registry publishes made with those credentials. 6. Re-run `skylos . -a --upload` on each branch, from CI: only a trusted upload closes the alert. When a CI job list is missing, partial or cut short, a step with nothing listed in 3 to 5 says "Not known" instead of "No tokens to revoke" or "No secrets reachable", and the summary says the credentials to rotate are not known: treat every secret and token those jobs can use as exposed |
-| Where it was (proven) | Branches whose uploaded lockfile had the version: first seen, last seen, the upload before it (or "none (blind spot)"), and whether it is still in the lockfile |
-| CI jobs at those commits (inferred) | **Could have installed it:** npm jobs that install from the lockfile with install scripts on, Python jobs that install from the lockfile (`.pth` files and import-time code run without install scripts), or, for a GitHub Action, every job that uses that ref. **Lower risk:** installs with scripts off, tool installs not from the lockfile, a restored cache, a called workflow, jobs that run `make`, `docker`, `tox` or a repository script (these can install packages the job list cannot see), or push runs limited to other branches. Lower-risk jobs are listed with their secrets. **No install:** jobs that only ran at the same commits. Each job shows its runner (GitHub-hosted, GitLab runner or self-hosted) and the upload its job list came from |
-| Credentials (in the downloads; on the page they appear in steps 3 and 4) | What those jobs could read, grouped as all secrets, publish, cloud, GitHub and other: `secrets: inherit` or `toJSON(secrets)`, OIDC roles (`id-token: write`), named secrets (names only; values are never uploaded), environment secrets and self-hosted runners |
-| Workflow runs in the window (observed) | GitHub Actions runs of those workflows on those branches, marked when they ran at a commit whose lockfile had the version. Listing runs needs the Skylos GitHub App with `Actions: read`; without it, every run in the window counts as possible, never as safe |
-| Gaps and blind spots | Evidence Skylos could not see, such as deleted runs, branches never uploaded, missing or partial job lists, reusable workflows from other repositories, and runs past GitHub's retention (90 days by default). Treat each gap as possibly exposed |
+- Scans **never upload** unless you run `skylos cloud` or pass `--upload`. A saved `skylos login` never uploads in the background.
+- Uploads send findings (file paths, rule IDs, and code snippets up to 7 lines — **never secret snippets**), branch/commit metadata, git author emails for flagged lines, and a lightweight symbol map (names, files, lines, and call relationships) — **never your full repository**.
+- For every network request the CLI can make and how to turn each one off, see [What leaves your machine](https://github.com/duriantaco/skylos/blob/main/docs/privacy-and-network.md).
 
-`Download Markdown` and `Download CSV` export the whole map for an incident
-ticket. When OSV withdraws every advisory behind an alert, the alert closes
-as "advisory withdrawn" and its map is cleared: there is nothing to rotate
-for that report. An alert also closes when a trusted upload (from CI with
-OIDC, a Skylos Cloud scan, or a project token marked **Mark for CI**) sends
-a complete package list of the branch without the version. An unverified
-upload, such as one from your machine with the token `skylos login` saved,
-closes nothing. An alert closed this way reopens when a later upload of the
-branch lists the version again. See
-[Which Branches Are Watched](/supply-chain#which-branches-are-watched).
+## Next Guides
 
-## How the Cloud Fits the CLI
-
-```mermaid
-flowchart LR
-    A[Run skylos . locally] --> B[skylos cloud]
-    B --> C[First run only: log in and pick the project]
-    C --> D[Skylos Cloud stores scan and evaluates gate]
-    D --> E[Review scans, issues, exceptions, rules, trends]
-    E --> F[Change policy or suppressions in dashboard]
-    F --> G[skylos sync pull]
-    G --> H[Repo gets .skylos/config.yaml and .skylos/suppressions.json]
-```
-
-The split is simple:
-- **CLI:** analysis happens here
-- **Cloud:** history, policy, suppressions, grouping, and team workflows happen here
-
-## Repo URL: Optional vs Required
-
-A project can stay cloud-only and still accept normal API-key uploads.
-
-Set the project `repo_url` when you want:
-- GitHub Actions OIDC uploads
-- GitHub App installation
-- GitHub deep links in the dashboard
-- PR-linked GitHub check runs or comments
-- repo-aware default-branch behavior
-
-That distinction matters. Basic uploads do **not** require a GitHub repo binding. GitHub-native automation does.
-
-## What Data Gets Sent
-
-When you upload a scan with `skylos cloud` or `--upload`, Skylos Cloud receives analysis results and metadata, not your repository contents.
-
-| Sent | Not sent |
-|---|---|
-| finding details | source code files |
-| file paths | full repository contents |
-| line numbers | secrets from your environment |
-| code snippets of up to 7 lines (none for secrets) | your `.env` files as raw uploads |
-| branch / commit metadata | your git history as source blobs |
-| git author email of each flagged line | |
-| a map of your functions and classes (names, files, lines, sizes, which calls which) | |
-| summary counts and gate data | |
-| optional cleanup outcome receipts: bounded IDs, relative paths, source/applied hashes, scanner/config scope and test/rescan/rollback observations | cleanup test commands, raw test logs or source excerpts inside those receipts |
-| with dependency checks on: each package's ecosystem, name, version, direct/dev flag and manifest path, plus the supply-chain posture checks | |
-| with dependency checks on: each CI job's triggers, runner, permissions, secret names (never values), installs, commands that may install packages out of sight (such as `make`, `docker build` or a repository script), download hosts (never full URLs) and publish steps, and committed agent hooks and MCP servers with commands redacted. These come from the repository top, also when you scan a subfolder | |
-
-Uploaded findings can include security-sensitive metadata and contextual evidence needed to explain results. Treat cloud scan results as sensitive security data even though Skylos does not upload the full repo as source blobs during normal scan upload.
-
-Scanner-comparison receipts are narrower than normal scan uploads: scanner messages, source snippets, fingerprints, and absolute local paths remain local. Cloud receives aggregate evidence and repository-relative review metadata only.
-
-Cleanup receipts are also bounded client observations. Explicit uploads look at
-the Git root and selected upload root; upload the same subdirectory used for
-cleanup to include that scope's receipts. A later commit does not rebind earlier
-working-tree checks. Cloud keeps upload identity, reported checks and scanner
-resolution separate. See [Cleanup](./cleanup#cloud-cleanup-workspace) for task
-source selection, outcome evidence and comparable-progress limits.
-
-## Next Step
-
-For the complete end-to-end flow from `skylos` to `skylos-cloud`, read [CLI to Dashboard Workflow](/cloud-workflow). That guide covers login, upload, policy sync, repo URL requirements, CI, and the difference between local vs cloud gating.
+- [CLI to Dashboard Workflow](/cloud-workflow)
+- [Authentication](/authentication)
+- [Project Policy](/project-policy)
+- [Custom Rules](/custom-rules)
+- [Compliance Reports](/compliance-reports)
+- [Billing & Credits](/billing)
+- [Enterprise Trust](/enterprise-trust)
