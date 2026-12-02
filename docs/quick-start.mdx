@@ -43,21 +43,20 @@ skylos --version
 See [Installation](/installation) for `uv`, source installs, Docker, and
 optional extras.
 
-## Choose The Right Command
+## Choose The Right Command Group
 
-Choose by the thing you need Skylos to inspect:
+Skylos groups its commands into 8 areas. Pick the group that matches your goal (full list in [All Commands by Group](/commands)):
 
-| Goal | Command | Input |
+| Group | What it is for | Start with |
 |:---|:---|:---|
-| Scan source code | `skylos PATH` | Repository source and configuration |
-| See what a change touches before reviewing it | `skylos done map --base main` | Changed Python and TypeScript/JavaScript functions since the merge base |
-| Verify source for AI-code defects | `skylos verify [PATH]` | Source; Python working changes also get a behavior comparison with Git HEAD |
-| Check an exact local GPU release | `skylos preflight [ARTIFACT]` | Local built artifact and declared GPU fleet |
-| Find container vulnerabilities | `skylos image scan IMAGE@sha256:<digest> --platform os/arch` | Remote registry image scanned by a separately installed Trivy |
-| Run the combined repo report | `skylos suite [DIRECTORY]` | Static, debt, defense, and provenance checks |
-| Check agent guardrails | `skylos defend [DIRECTORY]` | Python and TypeScript/JavaScript LLM and agent implementation source |
-| Work through cleanup | `skylos cleanup [PATH] --next` | Prioritized tasks and local history; selected Python edits require explicit preview/apply options; see [Cleanup](/cleanup) |
-| Remove Python dead code | `skylos clean [PATH] --dry-run` | Python import/function cleanup candidates; `--dry-run` never writes |
+| **1. Start Here & Daily Workflow** | Set up a repo once and browse code, changes, and check runs daily | `skylos setup`, `skylos open` |
+| **2. Code Scanning & Cleanup** | Find dead code, security bugs, secrets, vulnerable packages, quality, cycles, and debt | `skylos . -a`, `skylos clean --dry-run`, `skylos cleanup --next` |
+| **3. Coding Agent Guardrails** | Hook Claude Code / Codex / Cursor and verify finished branches | `skylos agent install-hooks`, `skylos done --base main`, `skylos verify` |
+| **4. AI Review & AI App Safety** | Optional LLM reviews, or check guardrails and behavior of AI apps you build | `skylos discover`, `skylos defend`, `skylos agent test` |
+| **5. CI/CD & PR Gates** | Block failing PRs and require human approval on risky edits | `skylos cicd init`, `skylos cicd risk-review` |
+| **6. Release & External Scanners** | Check GPU artifacts, scan container images, verify signed verdicts, compare scanners | `skylos preflight`, `skylos image scan`, `skylos verify-verdict` |
+| **7. Config, Baselines & Utilities** | Config files, baselines, whitelists, rule packs, cache | `skylos init`, `skylos baseline`, `skylos doctor` |
+| **8. Skylos Cloud (Optional)** | Team dashboard, shared PR gates, policies, and compliance reports | `skylos cloud`, `skylos login`, `skylos sync` |
 
 `verify` scans source for AI-code defects; its separate Python behavior model
 compares working files with Git HEAD. `preflight` inspects a local built GPU

@@ -3,6 +3,21 @@ title: "CLI Reference"
 description: "Complete reference for Skylos CLI flags and options. Dead code scanning, security analysis, quality gates, JSON output, and CI/CD configuration."
 ---
 
+## Command Groups at a Glance
+
+Skylos organizes all CLI commands into **8 groups**. For the full grouped guide with plain-English explanations of every command, see **[All Commands by Group](/commands)**.
+
+| # | Group | What it is for | Key commands |
+|---:|---|---|---|
+| **1** | [Start Here & Daily Workflow](/commands#1-start-here--daily-workflow) | One-time repo setup, daily codebase/change viewer, install health | `skylos setup`, `skylos open`, `skylos doctor`, `skylos commands`, `skylos tour` |
+| **2** | [Code Scanning, Cleanup & Reports](/commands#2-code-scanning-cleanup--reports) | Local static analysis, dead code, security, secrets, SCA, cycles, debt, reports, cleanup | `skylos <path>`, `skylos lint`, `skylos debt`, `skylos report`, `skylos suite`, `skylos explain`, `skylos graph`, `skylos secrets-history`, `skylos sbom`, `skylos review`, `skylos clean`, `skylos cleanup` |
+| **3** | [Coding Agent Guardrails](/commands#3-coding-agent-guardrails) | Agent-loop hooks, test-tampering checks, static AI-code checks, MCP server | `skylos done`, `skylos verify`, `skylos stack`, `skylos agent install-hooks`, `skylos hook`, `skylos agent harden`, `skylos agent recap`, `skylos mcp`, `skylos contract`, `skylos provenance` |
+| **4** | [AI Review & AI App Safety](/commands#4-ai-review--ai-app-safety) | LLM app guardrail/behavior checks and optional LLM code review | `skylos discover`, `skylos defend`, `skylos agent init`, `skylos agent test`, `skylos agent scan`, `skylos agent verify`, `skylos agent audit`, `skylos agent security-deep`, `skylos agent remediate`, `skylos key` |
+| **5** | [CI/CD & Pull Request Gates](/commands#5-cicd--pull-request-gates) | PR quality gates, inline reviews, human risk-review approvals, Postgres checks | `skylos cicd init`, `gate`, `review`, `annotate`, `risk-review`, `postgres-check` |
+| **6** | [Release, Containers & External Scanners](/commands#6-release-containers--external-scanners) | Built GPU artifact preflight, Trivy container scans, signed verdicts, scanner comparison | `skylos preflight`, `skylos image scan`, `skylos verify-verdict`, `skylos ingest`, `skylos compare` |
+| **7** | [Config, Baselines & Utilities](/commands#7-config-baselines--utilities) | Starter config, baselines, whitelists, rule packs, cache, Sonar migration | `skylos init`, `skylos baseline`, `skylos whitelist`, `skylos rules`, `skylos cache`, `skylos badge`, `skylos sonar import`, `skylos feedback` |
+| **8** | [Skylos Cloud (Optional)](/cloud) | Upload scans, manage projects, pull Cloud policies, retry uploads, check credits | `skylos cloud`, `skylos login`, `skylos whoami`, `skylos project`, `skylos sync`, `skylos upload --retry`, `skylos credits` |
+
 ## Basic Usage
 
 ```bash
@@ -147,7 +162,7 @@ installed family map and `skylos <family> --help` for its real parser options.
 | `skylos baseline [path]` | Save the current finding baseline |
 | `skylos debt [path]` | Rank technical-debt hotspots and trends |
 | `skylos lint [path]` | Check import cycles and configured architecture layers. Defaults to the current directory |
-| `skylos sbom [path]` | Export supported dependency inventory as CycloneDX JSON |
+| `skylos sbom [path]` | Export supported dependency inventory as CycloneDX 1.6 or SPDX 2.3 JSON |
 | `skylos discover [path]` | Inventory recognized Python and TypeScript/JavaScript LLM integrations and tools |
 | `skylos defend [DIRECTORY]` | Report static guardrails; threshold flags or policy make it a gate |
 | `skylos image scan ...` | Ask installed Trivy to scan a pinned remote image for vulnerabilities |
