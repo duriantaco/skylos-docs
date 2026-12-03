@@ -137,8 +137,8 @@ extra_network_timeout_calls = ["vendor_sdk.fetch"]
 ### LLM Prompt Templates
 
 LLM prompt templates are not read from the repository: pass a trusted file
-with `--prompt-template KIND=PATH` to `skylos agent scan`, `agent audit`,
-`agent security-quick` or `agent security-deep` (KIND is `security`,
+with `--prompt-template KIND=PATH` to `skylos agent scan`, `agent audit` or
+`agent security-deep` (KIND is `security`,
 `quality`, `security_audit` or `review`). A template extends Skylos' built-in
 prompt; it does not replace the JSON-only output contract or untrusted-code
 safety rules.
@@ -209,11 +209,41 @@ The `[tool.skylos.gate]` section controls the quality gate behavior when using `
 | `max_security` | int | `0` | Maximum allowed security findings before gate fails |
 | `max_reliability` | int | `0` | Maximum allowed deployment/runtime Reliability findings before the gate fails; evaluated separately from `max_security` |
 | `max_quality` | int | `10` | Maximum allowed quality findings before gate fails |
+| `min_coverage` | float | unset | Minimum overall test coverage percentage required when `--coverage-report` is supplied |
+| `min_new_coverage` | float | unset | Minimum test coverage percentage on new or changed executable lines |
+| `max_duplication` | float | unset | Maximum overall duplicated lines percentage when `--duplication` is enabled |
+| `max_new_duplication` | float | unset | Maximum duplicated lines percentage on new or changed lines |
 | `strict` | bool | `false` | When `true`, prevents bypassing a failed gate interactively |
 
 Release Reliability findings have their own JSON bucket, count, and gate
 threshold. See [Release Reliability](./release-reliability) for the Kubernetes
 and GPU rule contracts.
+
+### Test Coverage and Code Duplication
+
+```toml
+[tool.skylos.test_coverage]
+reports = ["coverage.xml"]
+min_new_lines = 20
+refactor_aware = true
+
+[tool.skylos.duplication]
+enabled = true
+min_lines = 10
+min_tokens = 50
+min_new_lines = 20
+include_tests = false
+refactor_aware = true
+
+[tool.skylos.gate]
+min_coverage = 70.0
+min_new_coverage = 80.0
+max_duplication = 5.0
+max_new_duplication = 3.0
+```
+
+See [Test Coverage](./test-coverage) and [Code Duplication](./code-duplication)
+for report formats, `--code-health-base`, refactor-aware exemptions, and CI usage.
 
 ### Supply Chain
 
@@ -456,8 +486,14 @@ root = true
 
 In PR CI, settings come from the base commit only, with the same rules, and
 `skylos done` reports an added or edited `skylos.toml` as a change to Skylos
-settings (SKY-A114). `[done]` and `[approval]` settings are read from the
-repository root's file.
+settings (SKY-A114). `[done]` and `[approval]` settings are read only from the
+base's repository root, from the first of `.skylos.toml`, `skylos.toml` and
+`pyproject.toml` that exists there: a `[tool.skylos.done]` table in
+`pyproject.toml` is ignored when the base also has a `.skylos.toml` or
+`skylos.toml`. For `skylos done --base origin/main` the base is the tip of
+`origin/main`; without `--base` it is HEAD, or the tip of the branch pull
+requests merge into when nothing is uncommitted; for `--session` it is HEAD
+when the session began.
 
 ### One Explicit File
 

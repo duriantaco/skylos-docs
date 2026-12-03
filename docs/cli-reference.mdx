@@ -3,6 +3,21 @@ title: "CLI Reference"
 description: "Complete reference for Skylos CLI flags and options. Dead code scanning, security analysis, quality gates, JSON output, and CI/CD configuration."
 ---
 
+## Command Groups at a Glance
+
+Skylos organizes all CLI commands into **8 groups**. For the full grouped guide with plain-English explanations of every command, see **[All Commands by Group](/commands)**.
+
+| # | Group | What it is for | Key commands |
+|---:|---|---|---|
+| **1** | [Start Here & Daily Workflow](/commands#1-start-here--daily-workflow) | One-time repo setup, daily codebase/change viewer, install health | `skylos setup`, `skylos open`, `skylos doctor`, `skylos commands`, `skylos tour` |
+| **2** | [Code Scanning, Cleanup & Reports](/commands#2-code-scanning-cleanup--reports) | Local static analysis, dead code, security, secrets, SCA, cycles, debt, reports, cleanup | `skylos <path>`, `skylos lint`, `skylos debt`, `skylos report`, `skylos suite`, `skylos explain`, `skylos graph`, `skylos secrets-history`, `skylos sbom`, `skylos review`, `skylos clean`, `skylos cleanup` |
+| **3** | [Coding Agent Guardrails](/commands#3-coding-agent-guardrails) | Agent-loop hooks, test-tampering checks, static AI-code checks, MCP server | `skylos done`, `skylos verify`, `skylos stack`, `skylos agent install-hooks`, `skylos hook`, `skylos agent harden`, `skylos agent recap`, `skylos mcp`, `skylos contract`, `skylos provenance` |
+| **4** | [AI Review & AI App Safety](/commands#4-ai-review--ai-app-safety) | LLM app guardrail/behavior checks and optional LLM code review | `skylos discover`, `skylos defend`, `skylos agent init`, `skylos agent test`, `skylos agent scan`, `skylos agent verify`, `skylos agent audit`, `skylos agent security-deep`, `skylos agent remediate`, `skylos key` |
+| **5** | [CI/CD & Pull Request Gates](/commands#5-cicd--pull-request-gates) | PR quality gates, inline reviews, human risk-review approvals, Postgres checks | `skylos cicd init`, `gate`, `review`, `annotate`, `risk-review`, `postgres-check` |
+| **6** | [Release, Containers & External Scanners](/commands#6-release-containers--external-scanners) | Built GPU artifact preflight, Trivy container scans, signed verdicts, scanner comparison | `skylos preflight`, `skylos image scan`, `skylos verify-verdict`, `skylos ingest`, `skylos compare` |
+| **7** | [Config, Baselines & Utilities](/commands#7-config-baselines--utilities) | Starter config, baselines, whitelists, rule packs, cache, Sonar migration | `skylos init`, `skylos baseline`, `skylos whitelist`, `skylos rules`, `skylos cache`, `skylos badge`, `skylos sonar import`, `skylos feedback` |
+| **8** | [Skylos Cloud (Optional)](/cloud) | Upload scans, manage projects, pull Cloud policies, retry uploads, check credits | `skylos cloud`, `skylos login`, `skylos whoami`, `skylos project`, `skylos sync`, `skylos upload --retry`, `skylos credits` |
+
 ## Basic Usage
 
 ```bash
@@ -23,11 +38,12 @@ Each command answers a different question. The source scan requires a path.
 | How is this branch doing on Skylos Cloud? | `skylos cloud [PATH]` | Every main source analyzer, then the findings and this commit's Done receipt are uploaded and the branch's quality gate is printed with one link |
 | Did the agent really finish this branch? | `skylos done --base main` | The branch's changes since its merge base with `main`: Skylos runs your tests (pytest automatically; other runners need `test_command` in `[tool.skylos.done]`) and compares the tests, test settings and CI steps with the base; writes a receipt to `.skylos/receipts/` |
 | What does this change touch, and what should I read first? | `skylos done map --base main` | Each changed Python or TypeScript/JavaScript function since the merge base, with its old and new code, calls added and removed, its callers and removed security checks, sorted into read first, read, skim and skip (skip only when the logic is proven the same); computed from the code, so the same commit gives the same map |
-| What AI-code mistakes are in this source? | `skylos verify [path]` | AI-defect checks over the selected file or tree, plus a separate Git HEAD behavior comparison for supported Python working changes |
-| Should a model review static dead-code findings? | `skylos agent verify [path]` | LLM by default; optional [Jev-only or Jev-plus-LLM review](https://github.com/duriantaco/skylos/blob/main/docs/dead-code-review.md) |
+| What AI-code mistakes are in this source? | `skylos verify [path]` | AI-defect checks over the selected file or tree, with no LLM, plus a separate Git HEAD behavior comparison for supported Python working changes |
+| Should a model review static dead-code findings? | `skylos agent verify <path>` | LLM review of unused-code findings by default; optional [Jev-only or Jev-plus-LLM review](https://github.com/duriantaco/skylos/blob/main/docs/dead-code-review.md) |
 | What do I tell my CTO? | `skylos report [path]` | Every main source analyzer locally, then one self-contained HTML page (or `--format md`): verdict, top five risks with fixes, issue counts, coverage gaps, scan date, commit and version |
 | What does the combined repo report contain? | `skylos suite [DIRECTORY]` | Static analysis, technical debt, AI app safety, and provenance; local findings are report-only by default |
 | Does an agent implementation have deployment guardrails? | `skylos defend [DIRECTORY]` | Recognized Python and TypeScript/JavaScript LLM integrations; gating requires a threshold flag or policy |
+| Are there import cycles or architecture layer violations? | `skylos lint [path]` | Local Python, TypeScript and JavaScript import graphs and the project's configured layer rules |
 | What cleanup should I review next? | `skylos cleanup [path] --next` | Quality, AI-code and dead-code tasks, with local history and explicit preview/apply options; see [Cleanup](./cleanup) |
 | Which Python dead code can Skylos remove? | `skylos clean [path] --dry-run` | Python import/function cleanup candidates; `--dry-run` never writes |
 | Will this exact local GPU build fit the declared fleet? | `skylos preflight [ARTIFACT]` | A local built artifact plus `.skylos/gpu-targets.yml` or `.yaml`; OCI input is identity-only and returns `UNKNOWN` in the CLI |
@@ -57,6 +73,8 @@ The report commands have different gate and network behavior:
   gate.
 - `defend` reports guardrail findings by default. It becomes a gate with
   `--fail-on`, `--min-score`, or gate settings in an explicit policy.
+- `lint` runs local static architecture checks and exits `0` when clean, `1`
+  when it reports findings, and `2` on an error or incomplete scan.
 - `cleanup` changes source only with `--apply`, and runs tests only with
   `--test-cmd`. A change stays `applied_unverified` when tests were skipped;
   see [Skylos Cleanup](#skylos-cleanup) for its exit codes.
@@ -66,8 +84,8 @@ The report commands have different gate and network behavior:
   failure, so review the completion output.
 - `done` exits `0` on pass, `1` when a blocking check fails or does not
   finish, and `2` when Skylos could not run (for example, the base is not
-  fetched). It reads its settings from the base commit, so a change cannot
-  loosen its own gate.
+  fetched, or there is nothing to compare). It reads its settings from the
+  base commit, so a change cannot loosen its own gate.
 
 ## Common Workflows
 
@@ -79,7 +97,7 @@ The report commands have different gate and network behavior:
 | AI double-check of issues | `skylos . -a --ai-review` | Unused-code issues in every language and security issues in Python files get an AI verdict: confirmed, AI disagrees, or unsure. Uses your model key, plus Jev when `TYPESAFE_API_KEY` is set. Nothing is hidden and blocking never changes; with `skylos cloud --ai-review` the verdicts show on the Cloud PR board and Issues | [AI review](https://github.com/duriantaco/skylos/blob/main/docs/ai-review.md) |
 | One-page report to share | `skylos report .` | Writes `skylos-report.html`: the verdict ("Not ready: 1 blocking issue"), the five risks to fix first with one-line fixes and docs links, counts by category, suppressed counts and what the scan did not cover; nothing is uploaded | [CLI output modes](https://github.com/duriantaco/skylos/blob/main/docs/cli-output.md) |
 | Combined repo report | `skylos suite .` | Reports static findings, technical debt, AI app safety, and provenance; SCA can query OSV, and findings alone exit `0` | [`skylos suite`](#skylos-suite-directory) |
-| Optional Python linting | `pip install "skylos[lint]" && skylos lint .` | Runs Ruff with its native configuration, output, fixes, and exit codes through the Skylos CLI | [Python linting](https://github.com/duriantaco/skylos/blob/main/docs/python-linting.md) |
+| Architecture linting | `skylos lint` | Reports module import cycles in Python, TypeScript and JavaScript, cycles between sibling Python packages, and configured import layer violations | [Architecture linting](/code-quality#architecture-linting) |
 | Agent branch done check | `skylos done --base origin/main` | Runs your tests and flags deleted, skipped or weakened tests, loosened test settings and CI test steps, silenced checks, and test-only special cases; writes a receipt | [Done gate](https://github.com/duriantaco/skylos/blob/main/docs/done-gate.md) |
 | Change map for review | `skylos done map --base origin/main` | Old and new code of each changed Python or TypeScript/JavaScript function, calls added and removed, who calls it and whether those callers were updated, removed auth checks, breaking signatures, and what to read first, read, skim or skip, with a count of the changed lines a person has to read; `--format json` for a review agent. The pull request comment from `skylos cicd init` shows what to read first, and the Skylos Done check's summary has the full map | [Change map](/change-map) |
 | MCP change map | `change_map` MCP tool | Gives a review agent the change map as JSON before it reads the diff, including what to read first, read, skim and skip. Needs no Skylos API key and has no daily limit; the map is built on your machine | [Change map](/change-map#in-the-agent-loop) |
@@ -97,10 +115,11 @@ The report commands have different gate and network behavior:
 | In-loop AI-code verification | `skylos verify . --file src/app.py --range 40:75` | Reports a narrow set of hallucinated helpers, unfinished code, stale references, disabled controls, and API/dependency hallucinations; JSON is used for redirected or `-o` output | [AI features](/ai-features) |
 | AI hallucination contracts | `skylos contract init && skylos verify .` | Auto-discovers `.skylos/ai-contract.yml` and verifies generated code against repo-specific symbols, dependencies, APIs, route guards, and test requirements | [AI Contracts](/ai-contracts) |
 | Changed-lines review | `skylos . -a --diff origin/main` | Keeps findings focused on active work instead of legacy debt. A removed security control (SKY-L021, such as a deleted auth decorator) is still reported, even when the change only deletes the decorator line | [Quality gate docs](/quality-gate) |
+| Test coverage gate | `skylos . --coverage-report coverage.xml --code-health-base origin/main --gate` | Checks overall and new-code line coverage from LCOV, Cobertura, JaCoCo, Go `coverprofile`, or OpenCover XML, skipping pure refactors | [Test coverage](/test-coverage) |
+| Code duplication check | `skylos . --duplication --code-health-base origin/main --gate` | Detects copy-pasted code blocks across Python, TS/JS, Go, Java, Rust, PHP, and Dart while ignoring imports and generated files | [Code duplication](/code-duplication) |
 | Incumbent scanner comparison | `skylos compare . --against incumbent.sarif` | Runs Skylos beside the current scanner and produces a revision-aware scorecard: active overlap, raw unique findings by category, and eligible findings inside evidence-backed unused symbols, without replacing the current gate | [Scanner comparison](/scanner-comparison) |
 | Runtime-assisted dead-code check | `skylos . --trace` | Uses runtime traces to reduce dynamic-code false positives | [Smart tracing](/smart-tracing) |
 | Local rule pack | `skylos rules init` | Scaffolds `.skylos/rules/local.yml`, project-specific YAML checks that `--quality` and `-a` scans apply | [`skylos rules`](#skylos-rules) |
-| Security agent quick scan | `skylos agent security-quick .` | One-shot LLM security audit; compatibility alias for `skylos agent scan . --security` | [AI features](/ai-features) |
 | Security agent deep scan | `skylos agent security-deep .` | Three-stage security workflow with threat-model context, static threat traces, discovery/validation, and remediation handoff | [AI features](/ai-features) |
 | AI-assisted review | `skylos agent scan .` | Static analysis plus optional LLM review and fix suggestions | [AI features](/ai-features) |
 | Agent harness replay | `skylos agent replay .skylos/runs/<run-id>` | Validates and summarizes saved agent verification phases, tool calls, decisions, and budgets | [Evidence artifacts](/agent-behavior-testing#evidence-artifacts) |
@@ -138,27 +157,27 @@ installed family map and `skylos <family> --help` for its real parser options.
 | `skylos suite [DIRECTORY]` | Build one static, debt, defense, and provenance report |
 | `skylos verify [path]` | Scan source for AI-code mistakes and separately model supported Python working changes |
 | `skylos preflight [ARTIFACT]` | Check an exact local built GPU artifact against its fleet; OCI is `UNKNOWN` in the CLI |
-| `skylos done [map\|receipt]` | Run the tests and completion checks on a change, show the change map (`map`), or print the latest receipt (`receipt`) |
+| `skylos done [map\|receipt\|replay]` | Run the tests and completion checks on a change, show the change map (`map`), print the latest receipt (`receipt`), or check whether one pytest test catches a regression (`replay`, prototype) |
 | `skylos cleanup [path]` | Review findings, organize local plans, preview supported edits, and explicitly apply and check a selected patch |
 | `skylos clean [path]` | Preview or apply Python import/function cleanup |
 | `skylos review [path]` | Record and manage local finding decisions |
 | `skylos baseline [path]` | Save the current finding baseline |
 | `skylos debt [path]` | Rank technical-debt hotspots and trends |
-| `skylos lint [RUFF_ARGS ...]` | Forward arguments to `ruff check` |
-| `skylos sbom [path]` | Export supported dependency inventory as CycloneDX JSON |
+| `skylos lint [path]` | Check import cycles and configured architecture layers. Defaults to the current directory |
+| `skylos sbom [path]` | Export supported dependency inventory as CycloneDX 1.6 or SPDX 2.3 JSON |
 | `skylos discover [path]` | Inventory recognized Python and TypeScript/JavaScript LLM integrations and tools |
 | `skylos defend [DIRECTORY]` | Report static guardrails; threshold flags or policy make it a gate |
 | `skylos image scan ...` | Ask installed Trivy to scan a pinned remote image for vulnerabilities |
 | `skylos ingest <trivy\|claude-security>` | Normalize findings from an external tool |
 | `skylos compare [path] --against REPORT` | Compare Skylos with an incumbent report |
 | `skylos provenance [path]` | Detect AI-authored code in PR changes |
-| `skylos agent <command>` | Run LLM review, Deep Mode, remediation, behavior tests, or agent-state workflows; install the agent hooks (`install-hooks`) and print hardened agent settings (`harden`, see [Supply Chain](./supply-chain#harden-the-agents-own-settings)) |
+| `skylos agent <command>` | Run LLM review, Deep Mode, remediation or behavior tests; install the agent hooks (`install-hooks`) and print hardened agent settings (`harden`, see [Supply Chain](./supply-chain#harden-the-agents-own-settings)) |
 | `skylos cicd <command>` | Generate or run CI gates, annotations, and PR review output |
 | `skylos rules <command>` | Initialize, validate, list, install, or remove rule packs |
 | `skylos contract <command>` | Initialize, validate, or inspect AI hallucination contracts |
 | `skylos cache <clear\|stats>` | Clear or measure cached run data |
 | `skylos whitelist [pattern\|--show]` | Manage symbol whitelist patterns |
-| `skylos sonar import [properties_file]` | Create a Skylos migration plan from Sonar properties |
+| `skylos sonar import [properties_file]` | Import `sonar-project.properties`, quality gate JSON (`--quality-gate`), and issues/suppressions (`--issues`) into Skylos config |
 | `skylos init` | Initialize project configuration |
 | `skylos doctor` | Check installation and language-engine health |
 | `skylos badge` | Print README badge Markdown |
@@ -168,6 +187,20 @@ installed family map and `skylos <family> --help` for its real parser options.
 
 `skylos run` and `skylos city` are removed compatibility names and exit `2`
 with replacement guidance.
+
+### Skylos Lint
+
+```bash
+skylos lint
+```
+
+Pass a project directory to check another location. In CI, add
+`--diff origin/main` to focus on changed code or `--format json` for structured
+findings.
+
+To track new architecture findings, first save the current findings with
+`skylos baseline . --architecture`. Run `skylos lint --baseline` from the
+same directory. [Architecture linting](/code-quality#architecture-linting)
 
 ### `skylos init`
 
@@ -273,10 +306,13 @@ HEAD; it does not narrow all analyzer findings to changed files. Path targets
 enable dependency hallucination checks by default and may query public package
 registries. Use `--no-dependency-hallucinations` to disable those lookups.
 
-On a terminal, the command renders a human report. It emits versioned JSON with
+On a terminal, the command renders a human report that lists each defect once:
+findings on the same line with the same fix are merged, with every rule ID on
+that line, most severe first. It emits versioned JSON with
 `tool: "verify_change"` when stdout is redirected, when `--stdin` is used, or
-to the file selected by `--output`. That result contains a `status`, target
-file/range, and findings shaped for agent consumption:
+to the file selected by `--output`. That result keeps every finding and
+contains a `status`, target file/range, and findings shaped for agent
+consumption:
 
 ```json
 {
@@ -332,26 +368,70 @@ proof; it is not silently treated as a pass.
 
 ### `skylos done [path]`
 
-Run the repository's tests and completion checks and write a receipt. Settings
-come from the trusted baseline. `--base REF` compares against the merge base;
-without it, Done compares uncommitted changes against HEAD.
+Run the repository's tests and completion checks on a change and write a
+receipt to `.skylos/receipts/`.
 
 ```bash
-skylos done --base main
+skylos done --base origin/main   # a pull request, compared with its merge base
+skylos done                      # uncommitted changes, compared with HEAD
+skylos done --session SESSION    # everything since the agent session began
+skylos done receipt              # print the latest receipt again
 ```
 
-`skylos done` compares the branch with its merge base and runs your tests. It
-flags deleted or skipped tests, loosened test settings and CI test steps,
-silenced lint or type checks, and code that special-cases the tests, advises
-on code the branch left without callers, then writes a receipt to
-`.skylos/receipts/`. It runs pytest automatically; other test runners need one
-`test_command` line in `[tool.skylos.done]`.
+It flags deleted, skipped or weakened tests, loosened test settings and CI
+test steps, silenced lint or type checks, and code that special-cases the
+tests, and advises on code the branch left without callers. It runs pytest
+automatically; other test runners need one `test_command` line in
+`[tool.skylos.done]`.
+
+Done never compares a commit with itself. Without `--base`, uncommitted
+changes are compared with HEAD; when nothing is uncommitted, the branch's
+commits are compared with the merge base of the branch pull requests merge
+into (`origin/HEAD`, else `origin/main`, `origin/master`, `main` or `master`),
+and the output says so. When that finds no changes either, Done exits `2`,
+writes no receipt and asks for a base, for example `skylos done --base HEAD~1`.
+
+| Flag | Description |
+|------|-------------|
+| `--base <ref>` | Compare with the merge base of this ref, used as given |
+| `--session <id>` | Compare the whole working tree with the agent session's starting snapshot |
+| `--format text\|json\|markdown` | Output format. Default: `text` |
+| `--no-tests` | Skip the tests; a blocking tests check is then unfinished, so the run cannot pass |
+| `--agent <client>` | Agent named on the receipt, such as `claude-code`, `codex` or `cursor`; detected inside Claude Code and Codex |
+| `--map` | Print the [change map](#skylos-done-map-path) after the verdict |
+
+The verdict comes first, then only the checks that did not pass:
+
+```text
+Verdict: FAIL: tests were deleted, skipped or weakened. The tests were not run because of this
+Compared 1a2b3c4…5d6e7f8 (merge base with origin/main)
+FAIL       No tests deleted, skipped or weakened: 1 test change(s) weaken what the tests check
+           tests/test_cart.py:14  SKY-A110 test_partial_stock was deleted; no test with the same body exists now
+NOT RUN    Tests pass when Skylos runs them, Tests check the changed lines: run once the problems above are fixed
+6 checks passed
+Receipt: .skylos/receipts/5d6e7f8a9b0c-1a2b3c4d5e6f.json
+Next: Put back the removed tests and assertions, then rerun skylos done --base origin/main
+```
+
+| Word | Meaning |
+|------|---------|
+| `FAIL`, `UNFINISHED` | A blocking check failed, or could not finish; the run cannot pass |
+| `WARN` | Advice to act on; never blocks |
+| `NOT RUN` | The check did not run: it waits for the problems above, an advisory check could not finish, or the change edits test files Skylos cannot read yet (Go, Java, Kotlin, C#, Ruby, PHP and others). Never counted as a pass, and does not block on its own |
+
+Passing checks are folded into one count, and a change that touches only
+docs, settings or data says `No code changed`. Each problem is listed once. A
+blocked run ends with one `Next:` line: the first fix and the exact command to
+rerun.
 
 Exit `0` on pass, `1` when a blocking check fails or does not finish, and `2`
-when Skylos could not run (for example, the base is not fetched). It reads its
-settings from the base commit, so a change cannot loosen its own gate. See the
+when Skylos could not run. Settings come only from `[tool.skylos.done]` at the
+base (see [Where Settings Come From](./configuration#where-settings-come-from)),
+so a change cannot loosen its own gate. See the
 [done gate guide](https://github.com/duriantaco/skylos/blob/main/docs/done-gate.md)
-for every check and its limits.
+for every check and its limits, and
+[`skylos done replay`](https://github.com/duriantaco/skylos/blob/main/docs/regression-replay-prototype.md)
+for the prototype that checks whether one pytest test catches a regression.
 
 The **unreleased source implementation** also supports installed project type
 checking:
@@ -433,21 +513,21 @@ skylos graph --since origin/main          # mark everything this branch changed
 skylos graph show load_config --format json
 skylos graph impact load_config
 skylos graph describe                     # plain-English descriptions, your model key
-skylos graph describe --via skylos        # Skylos writes them for credits (not live in Skylos Cloud yet)
-skylos graph --since origin/main --upload # logic-change report to Skylos Cloud (not live in Skylos Cloud yet)
+skylos graph describe --via skylos        # Skylos writes them for credits
+skylos graph --since origin/main --upload # logic-change report to Skylos Cloud
 ```
 
 | Subcommand or flag | Description |
 |------|-------------|
 | `--since <ref>` | Compare with this ref and give each changed function a verdict. Default: `HEAD`; `none` skips it |
 | `--format text\|json` | Output format. Default: `text` |
-| `--upload` | Send the logic-change report to Skylos Cloud (not live in Skylos Cloud yet). Needs committed changes and `skylos login` or CI; the project must have Logic changes reports turned on (1 credit per pull request) |
+| `--upload` | Send the logic-change report to Skylos Cloud. Needs committed changes and `skylos login` or CI; the project must have Logic changes reports turned on (1 credit per pull request) |
 | `open` | Build and open the local viewer; rebuilds when files change |
 | `show NAME` / `find QUERY` / `impact NAME` | One function's card, a name search, everything that depends on it |
 | `areas [ID]` | The codebase split into areas that work together, or one area's members |
 | `relevant FILE...` | The code that matters most to these files, within `--budget` tokens (default 2,000) |
 | `changes --base <ref>` | Changed functions with verdicts and evidence, in read first, read, skim and skip sections |
-| `describe` | Plain-English descriptions with your own model key. `--via skylos` (not live in Skylos Cloud yet) uses Skylos's key: 1 credit per 100 functions, or per 20 changes with `--changes` |
+| `describe` | Plain-English descriptions with your own model key. `--via skylos` uses Skylos's key: 1 credit per 100 functions, or per 20 changes with `--changes` |
 | `pending` / `import FILE` | Let your coding agent write the descriptions. `pending --changes --base <ref>` lists changed code to explain |
 | `report --base <ref>` | Build the report Skylos Cloud stores: verdicts and reasons, no source code |
 
@@ -579,6 +659,11 @@ Findings are report-only and exit `0` unless `--fail-on`, `--min-score`, or an
 explicit policy requests a gate. Upload and requested gate failures exit `1`.
 If no supported integration is detected, the empty result does not prove that
 an unsupported or unrecognized implementation has guardrails.
+
+The terminal report shows one defense score, at the end; ops checks are
+listed as not scored. OWASP coverage is always in JSON and `--format md`, and
+on the terminal only when an `--owasp`, `--owasp-framework` or
+`--owasp-version` option is given.
 
 ### `skylos agent harden`
 
@@ -1079,6 +1164,26 @@ skylos cicd gate --input skylos-report.json
 | `--input`, `-i` | Read results from a JSON report file |
 | `--strict` | Fail on any issues found |
 | `--summary` | Write markdown summary to `$GITHUB_STEP_SUMMARY` |
+
+### `skylos cicd postgres-check`
+
+Check changed SQL in the production migration directories named by the base
+commit's root `pyproject.toml`. Run it at the repository root with
+`skylos[postgres]` installed.
+
+```bash
+skylos cicd postgres-check --base "$BASE_SHA" --head "$HEAD_SHA" --format json
+```
+
+| Flag | Description |
+| --- | --- |
+| `--base` | Required. Full commit ID supplying the trusted policy and original SQL. |
+| `--head` | Required. Full commit ID containing the proposed migration changes. |
+| `--format` | `text` (default) or `json`. JSON includes `status`, `checked_files`, `violations` and `unchecked_files`. |
+
+Exit `0` means the policy passed, including when no directories are configured.
+Exit `1` means a protected check was incomplete or a prohibited write was
+found. [Production migration policy and exceptions](/guides/postgresql#protect-a-production-migration-directory)
 
 ### `skylos cicd annotate`
 

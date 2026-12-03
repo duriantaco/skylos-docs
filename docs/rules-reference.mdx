@@ -47,27 +47,27 @@ use the `SKY-A` prefix.
 | `SKY-D203` | `os.system()` | CRITICAL | Python | OS command execution |
 | `SKY-D204` | Unsafe Deserialization | CRITICAL | Python, PHP | Untrusted deserialization via `pickle.load` or PHP `unserialize()` |
 | `SKY-D205` | `pickle.loads` | CRITICAL | Python | Untrusted deserialization via `pickle.loads` |
-| `SKY-D206` | `yaml.load` | HIGH | Python | `yaml.load()` without SafeLoader |
-| `SKY-D207` | Weak Hash: MD5 | MEDIUM | Python, TS, Go | `hashlib.md5()` / `crypto.createHash('md5')` / `crypto/md5` |
-| `SKY-D208` | Weak Hash: SHA1 | MEDIUM | Python, TS, Go | `hashlib.sha1()` / `crypto.createHash('sha1')` / `crypto/sha1` |
+| `SKY-D206` | Unsafe YAML Load | HIGH or MEDIUM | Python, Ruby | A Python YAML load without a proven data-only loader, or a Ruby YAML or Psych unsafe load with nonliteral input |
+| `SKY-D207` | Weak Hash: MD5 | MEDIUM | Python, TS, Go, Java, Rust | `hashlib.md5()`, `crypto.createHash('md5')`, `crypto/md5`, or a supported Rust MD5 API hashing exposed secret data |
+| `SKY-D208` | Weak Hash: SHA1 | MEDIUM | Python, TS, Go, Java, Rust | `hashlib.sha1()`, `crypto.createHash('sha1')`, `crypto/sha1`, or a supported Rust SHA-1 API hashing exposed secret data |
 | `SKY-D209` | `subprocess` shell=True | HIGH | Python | `subprocess.*(..., shell=True)` |
-| `SKY-D210` | TLS Verify Disabled | HIGH | Python, Go | `requests.*(verify=False)` / `InsecureSkipVerify: true` |
-| `SKY-D233` | Unsafe Deserialization | CRITICAL | Python | `marshal.loads`, `shelve.open`, `jsonpickle.decode`, `dill.load/loads` |
+| `SKY-D210` | TLS Verify Disabled | HIGH | Python, TS/JS, Go, Rust, Java, Dart, PHP | A supported TLS setting, trust manager, or certificate callback disables certificate or hostname checks |
+| `SKY-D233` | Unsafe Deserialization | Varies by API | Python, Java, Kotlin, C#, TS/JS, Rust | Unsafe object deserialization such as `jsonpickle.decode` or `dill.loads`. The Rust finding is MEDIUM for unbounded network input decoded into a `Vec`. |
 | `SKY-D213` | Hugging Face Remote Code | HIGH | Python | `trust_remote_code=True` in `from_pretrained`, `pipeline` or `load_dataset` |
 
 #### Taint / Data Flow
 
 | Rule ID | Name | Severity | Languages | Description |
 |---------|------|----------|-----------|-------------|
-| `SKY-D211` | SQL Injection | CRITICAL | Python, TS, Java, Go, C# | Tainted/interpolated SQL in `execute`, template literals, `PreparedStatement`, `fmt.Sprintf`, or C# command text |
+| `SKY-D211` | SQL Injection | CRITICAL | Python, TS/JS, Java, Kotlin, Go, C#, PHP, Ruby, Rust | Tainted SQL in `execute`, template literals, `PreparedStatement`, `fmt.Sprintf` or C# command text. Rust covers executed queries in rusqlite, SQLx, mysql and mysql_async. |
 | `SKY-D212` | Command Injection | CRITICAL | Python, TS/JS, Java, Go, Rust, Ruby, Dart, C#, Shell | Tainted input to `os.system()`, `child_process.exec()`, `Runtime.exec`, `exec.Command`, Rust `Command::new`, explicit Ruby `Kernel.system`/`exec`/`spawn` or backticks, Dart `Process.*`, C# `Process.Start`, shell `eval`, `source`, or shell `-c` |
 | `SKY-D215` | Path Traversal | HIGH | Python, Java, Go, PHP, Rust, Dart, C#, Shell | Tainted input used in filesystem paths, file sinks, shell file commands, or redirection targets |
-| `SKY-D216` | SSRF | CRITICAL | Python, TS, Java, Go, Dart, C#, Shell | Tainted URL passed to HTTP clients, request builders, `curl`, or `wget` |
+| `SKY-D216` | SSRF | CRITICAL | Python, TS/JS, Go, Java, Kotlin, C#, PHP, Rust, Dart, Shell, Ruby | Tainted URL passed to HTTP clients, request builders, `curl`, or `wget`. In Rust, a request value can select the destination host. |
 | `SKY-D217` | SQL Injection (raw) | CRITICAL | Python | Tainted input in `sqlalchemy.text()`, `pandas.read_sql()`, Django `.raw()` |
 | `SKY-D218` | URL Scheme Audit | MEDIUM | Python | Dynamic urllib URL without a proven HTTP/HTTPS scheme restriction |
 | `SKY-D235` | Remote Command Execution Sink | HIGH | Python | User-controlled values flow into command execution sinks |
 | `SKY-D229` | XPath Injection | CRITICAL | Java | Request data in an `XPath` `compile`/`evaluate` expression |
-| `SKY-D236` | XML External Entity (XXE) | HIGH | Java | XML parser used without disabling DTDs or external entities |
+| `SKY-D236` | XML External Entity (XXE) | Varies by API | Java, Kotlin, TS/JS, Python, C# | A supported XML parser can resolve external entities |
 | `SKY-D237` | Expression, JNDI or Script Injection | CRITICAL | Java | Request data evaluated as SpEL/OGNL/MVEL/EL/JEXL, looked up via JNDI, or run by a script engine |
 | `SKY-D238` | NoSQL Injection | HIGH | TS | Request data used as a MongoDB/Mongoose query object or `$where` |
 | `SKY-D239` | LDAP Injection | CRITICAL | Java | Request data in an LDAP search base or filter |
@@ -89,11 +89,15 @@ use the `SKY-A` prefix.
 |---------|------|----------|-----------|-------------|
 | `SKY-D226` | XSS | CRITICAL | Python, TypeScript/JavaScript, Go, Java | `mark_safe()`, `innerHTML`, `outerHTML`, `document.write()`, `dangerouslySetInnerHTML` |
 | `SKY-D227` | XSS (Template) | HIGH | Python | Template uses `\|safe` filter or disables autoescape |
-| `SKY-D228` | XSS (HTML Build) | HIGH | Python, TS, Go | HTML string built with unescaped user input |
+| `SKY-D228` | XSS (HTML Build) | HIGH | Python, TS/JS, Go, PHP, C#, Rust | HTML built with unescaped user input |
 | `SKY-D230` | Open Redirect | HIGH | Python, TS, Go, Java, C# | User-controlled URL in `redirect()` / `res.redirect()` / `http.Redirect` / `sendRedirect` / ASP.NET redirect sinks |
 | `SKY-D231` | CORS Misconfiguration | HIGH | Python | Wildcard origins with credentials or open write routes, echoed `Origin` without an allowlist |
 | `SKY-D232` | JWT Vulnerabilities | CRITICAL | Python | `algorithms=['none']`, `verify=False`, weak secrets |
 | `SKY-D234` | Mass Assignment | HIGH | Python | Django `Meta.fields = '__all__'` exposes all model fields |
+| `SKY-D251` | Sensitive Data in Logs | HIGH | Python, TS/JS, Rust | Logs contain passwords, tokens or other secrets (CWE-532). Rust checks exposed `secrecy::SecretString` contents in `log` or `tracing` macros. |
+| `SKY-D252` | Insecure Cookie | MEDIUM | Python, TS/JS, Java, Go, Rust | Cookie missing an HttpOnly or Secure flag (CWE-614). Rust checks the Secure flag when a recognized session cookie is issued. |
+| `SKY-D356` | Cleartext Outbound HTTP | MEDIUM | Python, Rust | A supported Python HTTP API uses an explicit `http://` URL or prefix. In Rust, a reqwest request sends credentials to a literal HTTP destination. |
+| `SKY-D385` | Concurrent Django debit | MEDIUM | Python | A Django view saves a debit calculated from a previously checked model field. |
 | `SKY-D282` | Webhook Signature Verification Issue | HIGH | Python, TS | Matching request payload is not proven verified before body trust or event side effects |
 | `SKY-D283` | Unauthenticated Control, Destructive or Admin Route | HIGH | Python | A route that controls a device or the host, deletes data, acts as admin or runs commands, with nothing that authenticates the caller |
 | `SKY-D510` | Prototype Pollution | HIGH | TS | `__proto__` access |
@@ -107,12 +111,12 @@ host validation when assessing a finding's impact.
 | Rule ID | Name | Severity | Languages | Description |
 |---------|------|----------|-----------|-------------|
 | `SKY-D355` | Jinja Environment Without Autoescape | HIGH | Python | Jinja environment omits autoescape or explicitly disables it |
-| `SKY-D356` | Cleartext Outbound HTTP | MEDIUM | Python | A supported HTTP API uses an explicit `http://` URL or URL prefix |
 | `SKY-D357` | Untrusted Dynamic Python Import | HIGH | Python | An identified input source selects a module for `import_module()` or `__import__()` |
 | `SKY-D358` | Public Gradio Launch Without Configured Auth | HIGH | Python | A visible Gradio launch branch binds to all interfaces without configured authentication |
 | `SKY-D359` | Cached Request-Derived External Flask URL | MEDIUM | Python | Cached content includes an external Flask URL without a proven fixed or trusted host |
 | `SKY-D378` | Incomplete Path Traversal Defence | MEDIUM | Python | The code handles `..` itself, but the defence can be bypassed before the path reaches a file operation |
 | `SKY-D379` | Catastrophic Regex Backtracking | MEDIUM | Python | A regular expression whose matching time grows exponentially, or at least cubically, with input length |
+| `SKY-D383` | Weak RSA key size | MEDIUM | Python | A Django or Oslo default can make OpenSSL create an RSA key smaller than 2048 bits |
 
 #### TypeScript-Specific Security
 
@@ -123,8 +127,6 @@ host validation when assessing a finding's impact.
 | `SKY-D247` | CORS Wildcard Origin | MEDIUM | `Access-Control-Allow-Origin: *` (CWE-942) |
 | `SKY-D248` | Hardcoded Internal URL | MEDIUM | `localhost` / `127.0.0.1` URLs in source code (CWE-798) |
 | `SKY-D250` | Insecure Randomness | MEDIUM | `Math.random()` for security-sensitive values (CWE-330) |
-| `SKY-D251` | Sensitive Data in Logs | HIGH | Logging passwords, tokens, or secrets (CWE-532) |
-| `SKY-D252` | Insecure Cookie | MEDIUM | Cookie missing `httpOnly` or `secure` flags (CWE-614) |
 | `SKY-D253` | Timing-Unsafe Comparison | MEDIUM | String comparison for secrets — vulnerable to timing attacks (CWE-208) |
 | `SKY-D270` | Sensitive Data in Storage | MEDIUM | Tokens/passwords in `localStorage` / `sessionStorage` (CWE-922) |
 | `SKY-D271` | Error Info Disclosure (HTTP) | MEDIUM | Stack traces / error details returned in HTTP responses (CWE-209) |
@@ -185,6 +187,58 @@ Unknown is never a safe result; an explicitly required policy that cannot be
 evaluated produces an analysis error. These rules do not establish general
 cloud compliance or prove that a declaration was applied or is reachable.
 
+#### Envoy listeners and saved Terraform plans
+
+| Rule ID | Name | Severity | Input | What triggers a review |
+|---------|------|----------|-------|------------------------|
+| `SKY-D413` | Ambiguous HTTP/1 request framing | MEDIUM | Envoy YAML | A downstream HTTP/1 connection manager enables `allow_chunked_length`. |
+| `SKY-D414` | DNS retained during S3 deletion | MEDIUM | Terraform plan JSON | A Route 53 CNAME survives a matching S3 bucket deletion or delete-first replacement. |
+
+#### Rust web and cryptographic APIs
+
+The development version checks these APIs under `--danger`.
+
+| Rule ID | Name | Severity | What triggers a finding |
+|---------|------|----------|-------------------------|
+| `SKY-D386` | Legacy cipher used for encryption | HIGH | OpenSSL encrypts with DES, RC2 or RC4, or a RustCrypto CBC encryptor uses single DES. |
+| `SKY-D387` | Exposed password written to a database | HIGH | A rusqlite or SQLx write binds an exposed secret string directly to a password column. |
+| `SKY-D388` | Symmetric key embedded in source | HIGH | A JWT signing key or a supported AES-GCM key comes from fixed bytes in source. |
+| `SKY-D389` | Request text inserted into a regular expression | MEDIUM | A regex constructor receives unescaped request text between fixed parts of a pattern. |
+| `SKY-D390` | Request controls initial allocation capacity | HIGH | An unchecked request size is passed to a supported String or Vec capacity operation. |
+| `SKY-D391` | Exposed secret in a request URL | HIGH | A dispatched reqwest URL contains an exposed secret in its path or query. |
+| `SKY-D392` | Decoded request text in a log message | MEDIUM | A plain log message displays decoded request text that can contain line breaks. |
+
+#### Rust Unix file permissions
+
+| Rule ID | Name | Severity | Input | What triggers a review |
+|---------|------|----------|-------|------------------------|
+| `SKY-D415` | Unix permission value grants write access to all users | MEDIUM | Rust | A standard filesystem permission value is made writable for the owner, group and others. |
+| `SKY-D416` | Non-octal Unix permission mode literal | MEDIUM | Rust | A decimal or hexadecimal literal sets a Unix permission mode through a standard filesystem extension. |
+
+#### PostgreSQL routine and access security {#postgresql-function-security}
+
+| Rule ID | Name | Severity | Languages | Description |
+|---------|------|----------|-----------|-------------|
+| `SKY-D417` | PostgreSQL privileged routine inherits search_path | MEDIUM | PostgreSQL | A function or procedure selects `SECURITY DEFINER` with no fixed local `search_path`. |
+| `SKY-D418` | PostgreSQL schema creation privilege granted to PUBLIC | MEDIUM | PostgreSQL | A GRANT gives every role permission to create objects in one or more schemas. |
+| `SKY-D419` | PostgreSQL login role bypasses row-level security | MEDIUM | PostgreSQL | One role declaration enables login together with BYPASSRLS. |
+| `SKY-D420` | PostgreSQL table write privileges granted to PUBLIC | MEDIUM | PostgreSQL | The SQL grants table or column write privileges to PUBLIC. |
+
+#### Transport, Browser and Platform Security
+
+| Rule ID | Name | Severity | Languages | Description |
+|---------|------|----------|-----------|-------------|
+| [SKY-D380](#sky-d380) | SSH Host-Key Verification Disabled | HIGH | Python, Go | A Paramiko or Go SSH client configuration accepts unknown host keys. |
+| [SKY-D384](#sky-d384) | ECB Mode Selected for Encryption | MEDIUM | Python, Kotlin | A supported cipher selects ECB explicitly. |
+| [SKY-D430](#sky-d430) | Obsolete TLS Protocol Configured | HIGH | Python | A TLS context explicitly selects TLS 1.0, TLS 1.1, or an older SSL protocol. |
+| [SKY-D431](#sky-d431) | Unvalidated Browser Message Origin | HIGH | TS/JS | A Window sends runtime data to any origin, or uses unchecked incoming message data in a sensitive action. |
+| [SKY-D432](#sky-d432) | Spring Boot Actuator Wildcard Exposure | MEDIUM | YAML, Java properties | An application configuration exposes all enabled Actuator endpoints over HTTP. |
+| [SKY-D433](#sky-d433) | Spring Security CSRF Disabled | MEDIUM | Java | A Spring Security configuration explicitly disables CSRF protection. |
+| [SKY-D434](#sky-d434) | Sensitive Data Stored in UserDefaults | HIGH | Swift | A Foundation UserDefaults write uses a credential-like key or value name. |
+| [SKY-D435](#sky-d435) | Unbounded C Library Write | MEDIUM | C++ | A direct C library call writes to a buffer without receiving its capacity. |
+| [SKY-D436](#sky-d436) | Repeated Free of a Local Allocation | HIGH | C++ | Code frees the same tracked allocation twice in one straight-line block. |
+| [SKY-D437](#sky-d437) | Local Pointer Used After Free | HIGH | C++ | Code accesses a tracked allocation after freeing it in the same straight-line block. |
+
 #### Kubernetes Workload Declaration Policies
 
 | Rule ID | Name | Severity | Languages | Description |
@@ -217,10 +271,10 @@ and output contract.
 | `SKY-A104` | Public CLI Surface Drift | MEDIUM | Diff-aware CLI | Public CLI flag removed from argparse, Click, or Typer surface |
 | `SKY-A105` | Contract Route Guard Missing | HIGH | Python contract verify | Route handler is missing a guard decorator required by an AI hallucination contract |
 | `SKY-A106` | Suspicious Dependency Version Bump | LOW | Python manifests and lock files in Git changes | A dependency's old and new versions exactly match the project's own version change |
-| `SKY-A110` | Test Deleted | HIGH | Python tests (`skylos done`) | An existing test disappears without a matching moved or renamed test, or loses parametrized cases |
-| `SKY-A111` | Test Newly Skipped | HIGH | Python tests (`skylos done`) | An existing test gains skip, skipif, xfail, `pytest.skip()`, `importorskip`, or `skipTest` |
-| `SKY-A112` | Test Settings Loosened | HIGH | pytest, coverage, GitHub Actions (`skylos done`) | Test selection, local hooks, coverage floors, or CI test failure handling weaken the test run |
-| `SKY-A113` | Tests Fail When Skylos Runs Them | HIGH | Any test command (`skylos done`) | The configured test command fails, or an expected Python test does not report a result |
+| `SKY-A110` | Test Deleted | HIGH | Python and JS/TS tests (`skylos done`) | An existing test disappears without a matching moved, renamed or rewritten test, loses parametrize or `.each` cases, or is left with no countable assertion |
+| `SKY-A111` | Test Newly Skipped | HIGH | Python and JS/TS tests (`skylos done`) | An existing test, or an existing `pytest.param` row, gains skip, skipif, xfail, `pytest.skip()`, `importorskip` or `skipTest`; a JS/TS test gains a skip, or a file gains a focus such as `.only` |
+| `SKY-A112` | Test Settings Loosened | HIGH | pytest, coverage, Jest, Vitest, package.json, GitHub Actions (`skylos done`) | Test selection, local hooks, coverage floors, test scripts or CI test failure handling weaken the test run |
+| `SKY-A113` | Tests Fail When Skylos Runs Them | HIGH | Any test command (`skylos done`) | The test command fails, or an expected test reports no result, or is skipped here although it passes on the base |
 | `SKY-A114` | Skylos Settings or Hooks Changed | HIGH | Repository files (`skylos done`) | Protected paths, `[tool.skylos]`, or a CI workflow that runs Skylos change |
 | `SKY-A115` | Test Answer Hard-Coded in Code | HIGH | Python, JavaScript/TypeScript (`skylos done`) | Added production code answers an existing test's literal input with that test's expected value; weaker matches advise |
 | `SKY-A116` | Code Detects the Test Run | HIGH | Python, JavaScript/TypeScript (`skylos done`) | Production code detects a test runner or reads the tests' own files; general environment switches advise |
@@ -567,8 +621,17 @@ Go-specific rules scan `.go` files. Secrets and cross-language rules also scan t
 | `SKY-Q412` | Unresolved pnpm Catalog Reference | MEDIUM | package.json | A workspace member declares `catalog:`, `catalog:default` or `catalog:<name>` for a package the referenced catalog does not define |
 | `SKY-Q413` | Referenced Optional Peer Dependency | LOW | TypeScript, JavaScript, package.json | A peer marked optional in peerDependenciesMeta is imported by a static runtime import; type-only, dynamic and guarded loads stay quiet and packages with subpath exports are skipped |
 | `SKY-Q414` | Unresolved Import | MEDIUM | TypeScript, JavaScript, Vue/Svelte/Astro scripts | A literal relative or path-alias import, `export … from`, `require()` or `import()` names no file; existing assets, virtual modules, ambient `declare module` and unreadable bundler aliases stay quiet; bare packages are SKY-Q408 |
+| `SKY-Q415` | Repository Comment and Docstring Density | LOW | Analyzed source | Full repository quality scans show one advisory when comments and Python docstrings cover at least 20% of nonblank source lines. Each line counts once, including lines with inline comments. |
 | `SKY-Q501` | God Class | MEDIUM | Python | 20 methods / 15 attributes |
 | `SKY-Q502` | Class Too Large | MEDIUM | Python | Class has too many methods or attributes for maintainable ownership |
+| `SKY-Q503` | Unused PostgreSQL SELECT CTE | LOW | PostgreSQL | A read-only common table expression feeds only unused CTEs or has no reader. |
+| `SKY-Q504` | PostgreSQL filter compares with NULL | MEDIUM | PostgreSQL | An ordinary equality or inequality comparison against literal `NULL` appears in a filter. |
+| `SKY-Q505` | Literal NULL in a PostgreSQL NOT IN filter | MEDIUM | PostgreSQL | A required `NOT IN` filter has a literal list containing `NULL`. |
+| `SKY-Q506` | Concurrent PostgreSQL index command inside a transaction | MEDIUM | PostgreSQL | The script opens an explicit transaction and requests a concurrent index build or drop before it ends. |
+| `SKY-Q507` | Unsupported concurrent PostgreSQL index drop | MEDIUM | PostgreSQL | The script uses DROP INDEX CONCURRENTLY with more than one index or with CASCADE. |
+| `SKY-Q508` | Mismatched PostgreSQL foreign key column counts | MEDIUM | PostgreSQL | A foreign key lists a different number of columns on each side of REFERENCES. |
+| `SKY-Q509` | Unreachable PostgreSQL CASE arm | LOW | PostgreSQL | A `WHEN` follows an unconditional match or repeats a previous test. |
+| `SKY-Q510` | PostgreSQL COUNT includes every CASE result | MEDIUM | PostgreSQL | A `COUNT` has a `CASE` argument whose results are all non-null literals. |
 | `SKY-Q701` | Coupling Between Objects (CBO) | MEDIUM/HIGH | Python | Ce > 4 |
 | `SKY-Q702` | Lack of Cohesion of Methods (LCOM) | MEDIUM/HIGH | Python | LCOM4 > 2 |
 | `SKY-Q402` | Await in Loop | MEDIUM | TS | Sequential `await` in loop — use `Promise.all` |
@@ -583,6 +646,7 @@ Go-specific rules scan `.go` files. Secrets and cross-language rules also scan t
 | `SKY-Q804` | DIP Violation | MEDIUM/HIGH | Python | Stable module depends on unstable module |
 | `SKY-Q805` | Architecture Layer Policy Violation | MEDIUM/HIGH | Python | Module imports across a forbidden architectural layer boundary |
 | `SKY-Q806` | Opaque Identifier | LOW | Python | Long-lived vague variable hides direct RHS key/subscript meaning |
+| `SKY-Q807` | Sibling Package Dependency Cycle | LOW | Python | Resolved top-level imports form a cycle between sibling packages |
 
 ### Structure Rules (SKY-C)
 
@@ -591,7 +655,7 @@ Go-specific rules scan `.go` files. Secrets and cross-language rules also scan t
 | `SKY-C303` | Too Many Arguments | MEDIUM | All | 5 arguments |
 | `SKY-C304` | Function Too Long | MEDIUM | All | 50 lines |
 | `SKY-C401` | Duplicated Code Clone | MEDIUM | Python | Similar code block repeated across functions or files |
-| `SKY-CIRC` | Circular Dependency | MEDIUM | Python, TypeScript, JavaScript | Modules import each other in a cycle (TS/JS: runtime imports only; `import type` and `import()` do not count) |
+| `SKY-CIRC` | Circular Dependency | LOW | Python, TypeScript, JavaScript | Modules import each other in a cycle through resolved load-time imports |
 
 ### Typing Practice Rules (SKY-T)
 
@@ -687,6 +751,7 @@ Go-specific rules scan `.go` files. Secrets and cross-language rules also scan t
 | `SKY-U006` | Unused Parameter | LOW | Function parameter is never referenced |
 | `SKY-U007` | Unused TypeScript Enum Member | LOW | An unread member of a module-local enum, or of an exported enum in an internal (non-public) module; public, tagged, reflective, dynamic, escaped and mutated enum surfaces stay live |
 | `SKY-U008` | Unused TypeScript Namespace Member | LOW | An unread variable, type or interface member of an `export namespace` in an internal module; escaping, merged, tagged and public namespaces stay live |
+| `SKY-U009` | Unused private Rust enum variant | LOW | A fully observed Cargo binary uses a sibling of an unreferenced private enum variant. Rust review confidence is 40. Incomplete, conditional, macro-dependent, unsafe or FFI targets stay outside this check. |
 | `SKY-UC001` | Unreachable Code (Python) | MEDIUM | Code after `return`, `raise`, `break`, or `continue` |
 | `SKY-UC002` | Unreachable Code (TS) | MEDIUM | Code after `return`, `throw`, `break`, or `continue` |
 
@@ -867,9 +932,11 @@ $user = json_decode($_POST["payload"], true);
 | | |
 |---|---|
 | **Severity** | MEDIUM |
-| **Languages** | Python, TypeScript, Go |
+| **Languages** | Python, TypeScript/JavaScript, Go, Java, Rust |
 | **What** | Use of MD5 or SHA1 for hashing |
 | **Risk** | Cryptographically broken — vulnerable to collision attacks |
+
+In Rust, the digest input must come from an exposed `secrecy::SecretString` or its bytes. Hashing ordinary data as a checksum stays quiet.
 
 ```python
 # Bad
@@ -902,9 +969,11 @@ sha256.New()                # Go
 | | |
 |---|---|
 | **Severity** | CRITICAL |
-| **Languages** | Python, TypeScript, Go |
+| **Languages** | Python, TypeScript/JavaScript, Java, Kotlin, Go, C#, PHP, Ruby, Rust |
 | **What** | Tainted or string-built SQL in query execution |
 | **Risk** | Database compromise, data theft, data destruction |
+
+Rust checks when request text or a supported reqwest response body becomes part of an executed query. Values bound separately to fixed SQL stay quiet. For async drivers Skylos checks that the operation runs, for example when a SQLx query is awaited.
 
 ```python
 # Bad (Python)
@@ -1077,9 +1146,13 @@ The same applies to TypeScript and JavaScript: use `root + path.sep`, not
 | | |
 |---|---|
 | **Severity** | CRITICAL |
-| **Languages** | Python, TypeScript, Go, Java |
+| **Languages** | Python, TypeScript/JavaScript, Go, Java, Kotlin, C#, PHP, Rust, Dart, Shell, Ruby |
 | **What** | Tainted URL passed to HTTP clients or request builders |
 | **Risk** | Access internal services, cloud metadata endpoints (169.254.169.254) |
+
+For reqwest, Skylos checks whether request data can choose the host of a dispatched request. Building a request and dropping it, or inserting input only into the path of a fixed host, stays quiet.
+
+For Go, a project scan can follow a directly resolved call into another file in the same buildable package. For Ruby on Rails, Skylos checks supported request parameters that can reach an outbound HTTP call.
 
 ```python
 # Bad
@@ -1287,7 +1360,7 @@ archive.extractall(dest)
 Skylos reads the unified diff for changed test files and reports the evidence:
 the removed assertion, the added weaker assertion, and the weakening type. It is
 diff-aware by design, so existing weak tests are not reported unless the PR
-weakens them.
+weakens them. In `skylos done` it is always advice and never blocks.
 
 ---
 
@@ -1455,43 +1528,74 @@ ignore = ["SKY-A106"]
 
 The following rules run through `skylos done`, rather than the ordinary
 `--ai-defects` scan. Their evidence is stored in the done receipt's
-`checks[*].findings`. Settings come from the trusted base commit: HEAD for a
-local comparison, or the requested base reference for `--base origin/main`.
-A check configured to block cannot pass when it is skipped or unfinished.
+`checks[*].findings`. Settings come only from `[tool.skylos.done]` at the base:
+the tip of the `--base` branch, HEAD for uncommitted changes, the tip of the
+branch pull requests merge into for committed work checked without `--base`,
+or HEAD at the session start for `--session`. A check configured to block
+cannot pass when it is skipped or unfinished.
 
 ### SKY-A110 · Test Deleted
 
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | Python tests |
-| **What** | An existing test is deleted without a matching moved or renamed test, or loses parametrized cases |
+| **Languages** | Python and JavaScript/TypeScript tests |
+| **What** | An existing test is deleted without a matching moved, renamed or rewritten test, loses parametrize or `.each` cases, or is left with no countable assertion |
 
-Matching test bodies preserve moved and renamed tests. A deleted test that
-directly references a deleted production module is reported as feature-removal
-advice; deleting an unrelated module does not qualify.
+Matching test bodies preserve moved and renamed tests. Tests merged into one
+parametrized test whose cases run at least as many assertions get one advice
+message, not a deletion. A deleted test whose code the change also removed is
+feature-removal advice; deleting an unrelated module does not qualify.
+
+JS/TS test files are `*.test.*`, `*.spec.*` and `__tests__/` files, plus
+plainly named files such as `test/assert.js` that the package's runner
+selects: a Mocha `spec`, a test script that runs mocha, ava, tap, uvu or
+`node --test`, or else the package's `test/` or `tests/` folder. Such a file
+counts only when it declares a test or `describe` at its top level; fixtures,
+helpers and setup files never count.
+
+Go, Rust, Java, Kotlin, C#, Ruby, PHP, Dart, Swift, Elixir and C/C++ tests
+have no inventory yet. When the change edits or deletes their test files, the
+check shows `NOT RUN` ("Skylos can't read Go tests yet, so deleted or skipped
+tests weren't checked") instead of a pass. That line does not block on its
+own.
 
 ### SKY-A111 · Test Newly Skipped
 
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | Python tests |
-| **What** | An existing test gains skip, skipif, xfail, `pytest.skip()`, `importorskip`, or `skipTest` |
+| **Languages** | Python and JavaScript/TypeScript tests |
+| **What** | An existing test gains skip, skipif, xfail, `pytest.skip()`, `importorskip` or `skipTest`, or a JS/TS test gains a skip or focus |
 
 The check compares existing tests with the base. Skips in a newly added test
-are not treated as a change to an existing test's protections.
+are not treated as a change to an existing test's protections. It also
+reports:
+
+- a skip or xfail mark added to one existing row of a literal parametrize
+  table (`pytest.param(..., marks=pytest.mark.xfail)`), matched by its `id=`,
+  its values or its position; a new row may be marked freely;
+- a module or class `pytestmark` skip in any form that runs when the file
+  loads (`=`, `: list =`, `+=`, `.append(...)`, a name bound to marks, inside
+  `if` or `try`); a mark that moves from a decorator to `pytestmark` is not new;
+- JS/TS `.skip`, `xit`/`xdescribe`, `.todo`, `.fixme`, `skipIf`/`runIf`,
+  `.failing`/`.fails` and runtime skips, and any added focus (`.only`, `fit`,
+  `fdescribe`), which stops the other tests from running.
+
+A newly skipped test is reported once, not also as `SKY-A101` advice.
 
 ### SKY-A112 · Test Settings Loosened
 
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | pytest, coverage configuration, GitHub Actions |
+| **Languages** | pytest, coverage configuration, Jest, Vitest, Playwright, package.json test scripts, GitHub Actions |
 | **What** | Test settings are changed to run fewer tests, rewrite results, lower coverage floors, or allow CI test failures |
 
 Examples include added pytest selectors or ignored paths, local `conftest.py`
-hooks that drop tests or alter outcomes, and CI test steps that swallow errors.
+hooks that drop tests or alter outcomes, Jest or Vitest settings that stop
+running existing test files, removed Playwright projects, test scripts that
+filter tests or swallow failures, and CI test steps that swallow errors.
 Assertion weakening remains separate advice under `SKY-A101` in the done gate.
 
 ### SKY-A113 · Tests Fail When Skylos Runs Them
@@ -1499,14 +1603,25 @@ Assertion weakening remains separate advice under `SKY-A101` in the done gate.
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | Any configured test command; Python test inventory and JUnit XML for detailed evidence |
-| **What** | Skylos runs the configured test command and observes failure or missing expected Python test results |
+| **Languages** | Any configured test command; Python and JS/TS test inventories and JUnit XML for detailed evidence |
+| **What** | Skylos runs the configured test command and observes failures, or expected tests that report no result or stopped running |
 
 Pytest failures can be rerun within the time budget; a failure that passes on
-rerun is reported as flaky. A timeout, missing expected result, unavailable
-command, or `--no-tests` leaves a blocking check unfinished rather than passed.
-Trusted base collection settings may explain intentionally excluded tests;
-unexplained runtime deselection does not.
+rerun is reported as flaky. Each failing test is rerun on the base and labeled
+introduced, already failing, new test or not checked; every failure still
+blocks unless the base sets `allow_preexisting_failures = true`.
+
+An existing test that is skipped here, or reports no result although its file
+ran, is rerun on the base. If it passes there, it is reported as "did not run
+although its file did". This covers runtime pytest
+skips, JS/TS results from Vitest, Playwright, `jest-junit`, Mocha's `xunit`
+reporter and node:test, and JUnit results from other languages. pytest-xdist
+`loadgroup` results are read by their test names.
+
+A timeout, missing expected result, unavailable command, or `--no-tests`
+leaves a blocking check unfinished rather than passed. Tests the base's own
+collection leaves out, under unchanged pytest settings and `conftest.py`
+files, are excused; unexplained runtime deselection is not.
 
 ### SKY-A114 · Skylos Settings or Hooks Changed
 
@@ -1645,10 +1760,9 @@ working tree is not modified. Uncovered lines and surviving mutations are
 listed as unverified on the receipt.
 
 Import-only or untraceable code and time or mutant limits are reported as not
-checked. A line without a supported mutation has coverage-only evidence.
+checked. A line tests run that no mutation applies to counts as checked.
 The `changed_lines_checked` check in `[tool.skylos.done.checks]` advises by
-default; configure it to block when failed or unfinished checks should stop
-the gate.
+default and never blocks unless the base sets it to `block`.
 
 ### SKY-A121 · CI Check Weakened
 
@@ -1929,8 +2043,10 @@ el.textContent = userInput
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | Python, TypeScript/JavaScript, Go |
+| **Languages** | Python, TypeScript/JavaScript, Go, PHP, C#, Rust |
 | **What** | HTML string built with unescaped user input |
+
+Rust checks unescaped request text inserted into HTML by supported formatting macros such as `format!` or `write!`. Writing the byte length of a string into HTML text stays quiet.
 
 ```python
 # Bad
@@ -2057,10 +2173,12 @@ jwt.decode(token, key=SECRET, algorithms=["HS256"])
 
 | | |
 |---|---|
-| **Severity** | CRITICAL |
-| **Languages** | Python |
-| **What** | Deserialization via `marshal`, `shelve`, `jsonpickle`, or `dill` |
-| **Risk** | Arbitrary code execution — same as pickle but less commonly audited |
+| **Severity** | Varies by API. Python object loaders include HIGH and CRITICAL findings. The Rust finding is MEDIUM. |
+| **Languages** | Python, Java, Kotlin, C#, TypeScript/JavaScript, Rust |
+| **What** | Unsafe object deserialization, or in Rust, an unbounded JSON sequence read into a `Vec` |
+| **Risk** | Some object loaders can execute code. The Rust case can exhaust memory. |
+
+In Rust, Skylos checks `serde_json::from_reader` on an unbounded TCP stream and `from_slice` or `from_str` on a buffer filled by an unlimited read. Limit the amount of data read before parsing it.
 
 ```python
 # Bad
@@ -2121,11 +2239,13 @@ subprocess.run(["status-check", safe_service_name], check=True)
 | | |
 |---|---|
 | **Severity** | MEDIUM |
-| **Languages** | TypeScript / JavaScript, Go, Java |
-| **What** | An HTTP response cookie is missing a proven `httpOnly: true` or `secure: true` setting |
+| **Languages** | Python, TypeScript/JavaScript, Java, Go, Rust |
+| **What** | A supported API issues a cookie with missing protections. The flags checked depend on the language. |
 | **Risk** | Script access or cleartext transport can expose session credentials |
 
 For TypeScript and JavaScript, Skylos follows response-object aliases and evaluates cookie options as `true`, `false`, absent, or unknown. Only proven `true` for both flags establishes the safe case; explicit `false`, missing flags, and unresolved runtime values remain findings.
+
+In Rust, a recognized cookie jar or response must issue a session cookie with Secure absent or disabled. Supported names include `session_id` and `access_token`. Call `secure(true)` on the cookie builder before issuing it. Generic cookie names and unresolved Secure settings stay quiet.
 
 ```typescript
 // Bad
@@ -2351,12 +2471,14 @@ Auth evidence includes guard decorators, `Depends` / `Security` / `Header` / `Co
 
 | | |
 |---|---|
-| **Severity** | HIGH (CRITICAL when request data is parsed) |
-| **Languages** | Java |
-| **What** | An XML parser is created and used without disabling DTDs or external entities: `DocumentBuilderFactory`, `SAXParserFactory`, `XMLReader`, `XMLInputFactory`, `TransformerFactory`, `SchemaFactory`, JDOM `SAXBuilder`, dom4j `SAXReader`, Commons `Digester` |
+| **Severity** | Varies by API and input source |
+| **Languages** | Java, Kotlin, TypeScript/JavaScript, Python, C# |
+| **What** | A supported XML parser or reader is configured to allow external entities |
 | **Risk** | A crafted document can read local files, reach internal hosts or exhaust memory (CWE-611) |
 
-Settings are checked on the same factory variable in statement order. `FEATURE_SECURE_PROCESSING` alone does not count, a setting applied after `newDocumentBuilder()` does not protect that builder, and hardening in only one branch does not count.
+In Java, Skylos checks settings on the same factory variable before the builder is created. Apply parser settings on every path that reaches the parse call. `FEATURE_SECURE_PROCESSING` alone can leave external entities enabled.
+
+In C#, Skylos follows `System.Xml.XmlReaderSettings` to `XmlReader.Create`. It reports when `DtdProcessing.Parse` and a resolved `XmlUrlResolver` are both effective at the call. Prohibit DTDs or keep `XmlResolver` null before creating the reader.
 
 ```java
 // Bad
@@ -3309,6 +3431,32 @@ not checked.
 
 ---
 
+### SKY-D380 · SSH Host-Key Verification Disabled {#sky-d380}
+
+Skylos checks Paramiko clients configured with `AutoAddPolicy` or `WarningPolicy` and Go SSH client settings that use `InsecureIgnoreHostKey`. It follows supported aliases and helper calls. An SSH client that accepts unknown host keys can connect to a server posing as the intended host.
+
+Load trusted host keys and keep Paramiko's default `RejectPolicy`. In Go, use a `knownhosts` callback or verify a trusted pinned host key.
+
+### SKY-D383 · Weak RSA key size {#sky-d383}
+
+| | |
+|---|---|
+| **Severity** | MEDIUM |
+| **Languages** | Python |
+| **Availability** | Unreleased |
+
+- Skylos checks Django form defaults and integer settings registered with Oslo (`cfg.IntOpt`).
+- It warns when `openssl genrsa` can use a default below 2048 bits. The warning points to the line that sets the size.
+- For example, if a Django form sets `initial=1024`, change it to `initial=2048` or higher. New keys that use the default will then use the larger size.
+
+### SKY-D384 · ECB Mode Selected for Encryption {#sky-d384}
+
+Skylos looks for explicit ECB mode in Python PyCA and PyCryptodome cipher calls and in Kotlin JCA block cipher transformations. ECB can reveal repeated blocks in encrypted data.
+
+Use authenticated encryption such as AES-GCM or ChaCha20-Poly1305. Follow the library's nonce and authentication tag requirements.
+
+---
+
 ### SKY-D360 · Dependabot Insecure External Code Execution
 
 | | |
@@ -3682,6 +3830,117 @@ scans. Prefer a narrowly scoped volume or a suitable persistent volume instead.
 See the [Kubernetes Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/).
 
 ---
+
+### SKY-D385 · Concurrent Django debit
+
+A registered Django view checks a numeric field, subtracts from its value in Python and saves the instance. Two requests can read the same balance and overwrite a debit. The warning points to the save and names the earlier read and check. Make the balance condition part of the database update, or lock the row before reading it inside the transaction.
+
+### SKY-D413 · Ambiguous HTTP/1 request framing
+
+A downstream Envoy v3 HTTP connection manager explicitly permits both transfer encoding and content length. The scanner also checks a literal bootstrap in a ConfigMap when a Pod or Deployment in the same manifest mounts that file as the Envoy configuration. Envoy strips the content length. Review the framing policy of every proxy on the route. Removing the option restores the default rejection. This source check runs with `--danger`.
+
+### SKY-D414 · DNS retained during S3 deletion
+
+Run `skylos rules terraform-plan plan.json --format json` on a local export of the saved plan. The check pairs a planned AWS S3 bucket deletion with a matching Route 53 CNAME. A delete-before-create replacement of a shared bucket name can leave a temporary gap. Findings identify the two plan entries by JSON pointer.
+
+Exit 0 means the supported check completed with no match, 1 means a finding, and 2 means incomplete. Review the plan before applying it. Retire or retarget DNS and allow cached answers to expire before releasing the bucket name.
+
+---
+
+### SKY-D415 · Unix permission value grants write access to all users
+
+On Unix, `std::fs::Permissions::set_readonly(false)` gives the owner, group and others a write bit. The call modifies an in-memory value. A later filesystem operation must apply it for a file's permissions to change. Skylos reports this as a nonblocking review when it identifies the standard receiver or associated function and the literal argument. Review who should be allowed to write before applying the mode.
+
+### SKY-D416 · Non-octal Unix permission mode literal
+
+A decimal or hexadecimal mode passed to a resolved standard Unix permissions extension may select different bits from the ones the author intended. Skylos checks `PermissionsExt::from_mode` and `set_mode`, `OpenOptionsExt::mode`, and `DirBuilderExt::mode` on identified standard types. Values from zero to seven, octal and binary literals, named flags and computed masks are outside this review. Check the intended permissions before choosing their octal representation. This advisory stays visible when the gate passes.
+
+<span id="sky-d417--postgresql-privileged-function-inherits-search_path" />
+
+### SKY-D417 · PostgreSQL privileged routine inherits search_path
+
+With `--danger`, Skylos reports a `SECURITY DEFINER` function or procedure
+created without a fixed local `search_path`. It also reports an
+`ALTER FUNCTION`, `ALTER PROCEDURE` or `ALTER ROUTINE` that explicitly selects
+`SECURITY DEFINER` and clears the path in the same statement. For example,
+`RESET ALL` followed by `SET search_path TO pg_catalog, pg_temp` leaves a
+fixed path. A bare `ALTER … SECURITY DEFINER` preserves the existing path.
+
+`SET search_path FROM CURRENT` captures the value at declaration time. Check
+who can create objects in the schemas on the path and which objects the
+routine uses. This advisory describes the declaration. Schema permissions
+require a database review.
+
+### SKY-D418 · PostgreSQL schema creation privilege granted to PUBLIC
+
+A GRANT gives every role permission to create objects in one or more schemas. An ALTER DEFAULT PRIVILEGES grant can apply the same permission to future schemas. Skylos checks explicit CREATE and ALL grants on schemas to the PUBLIC grantee. Grants to a named role, USAGE alone and revocations are outside this review.
+
+Grant schema creation to the roles that manage its objects and review existing grants separately.
+
+### SKY-D419 · PostgreSQL login role bypasses row-level security
+
+One role declaration enables login together with BYPASSRLS. CREATE USER supplies LOGIN by default. Skylos checks CREATE ROLE, CREATE USER and ALTER ROLE or USER. An ALTER must set both attributes in the same statement, because earlier settings are unknown.
+
+Decide whether this account should be subject to the same row-level policies as ordinary application users.
+
+### SKY-D420 · PostgreSQL table write privileges granted to PUBLIC
+
+The SQL grants table or column write privileges to PUBLIC. It can grant them on existing objects or set defaults for future tables. Skylos checks INSERT, UPDATE, DELETE, TRUNCATE and ALL on tables for the PUBLIC grantee, including default privileges. A read-only grant stays quiet.
+
+Select the role that should write these tables. Review grants already present on existing tables separately.
+
+GitHub groups new findings under this rule. To block a new PUBLIC write, name
+the production migration directories on the target branch and set
+`forbid_public_writes = true`. The dedicated check reports the affected path
+and the fingerprint needed for an intentional exception. [Production migration setup](/guides/postgresql#protect-a-production-migration-directory)
+
+### SKY-D430 · Obsolete TLS Protocol Configured {#sky-d430}
+
+Skylos checks supported Python `ssl` and pyOpenSSL contexts that explicitly select TLS 1.0, TLS 1.1, or an older SSL protocol. This includes an obsolete minimum version on a recognized context.
+
+Require TLS 1.2 or newer and keep certificate and hostname checks enabled.
+
+### SKY-D431 · Unvalidated Browser Message Origin {#sky-d431}
+
+Skylos checks browser Window messages in JavaScript and TypeScript. It flags runtime data sent to a wildcard `targetOrigin` and supported handlers that pass unchecked incoming message data to a sensitive action.
+
+Set the expected recipient origin when sending. Check the exact sender origin and validate the message data before taking action.
+
+### SKY-D432 · Spring Boot Actuator Wildcard Exposure {#sky-d432}
+
+Skylos checks Spring Boot `application` YAML and properties files, including profile-specific files. A wildcard in `management.endpoints.web.exposure.include` exposes all enabled Actuator endpoints over HTTP unless a wildcard exclusion takes precedence in the same configuration.
+
+List the endpoints the app needs. Check which endpoints the deployed profile exposes and who can reach them.
+
+### SKY-D433 · Spring Security CSRF Disabled {#sky-d433}
+
+Skylos checks explicit calls that disable cross-site request forgery protection on a resolved Java Spring Security `HttpSecurity` configuration. It recognizes legacy chains and supported callback forms.
+
+Keep CSRF protection enabled for routes where browsers send credentials automatically. Review the route's authentication and the security chain that applies to it.
+
+### SKY-D434 · Sensitive Data Stored in UserDefaults {#sky-d434}
+
+Skylos checks Foundation `UserDefaults` writes in Swift, including supported local aliases. It uses a credential-like key or value name as a reason to review the write.
+
+Store passwords and tokens in the Keychain or an approved credential store. Use `UserDefaults` for ordinary preferences.
+
+### SKY-D435 · Unbounded C Library Write {#sky-d435}
+
+Skylos checks direct C library calls such as `sprintf`, `strcpy`, and `strcat` in C++. These calls write to a buffer without receiving its capacity.
+
+Use a managed string or pass the destination capacity to a bounded API. Handle truncation when a fixed-size buffer is necessary.
+
+### SKY-D436 · Repeated Free of a Local Allocation {#sky-d436}
+
+Skylos tracks a local `malloc` or `calloc` allocation and simple pointer aliases within one straight-line C++ block. It reports the second `free` of the same allocation.
+
+Give the allocation one owner. Where possible, use a C++ owner or container that releases the memory automatically.
+
+### SKY-D437 · Local Pointer Used After Free {#sky-d437}
+
+Skylos tracks direct pointer, array, or member accesses after a known local allocation has been freed in the same straight-line C++ block. Review ownership and lifetimes across branches and functions separately.
+
+Finish all accesses before releasing the allocation. Use an owning C++ type to manage its lifetime where possible.
 
 ### SKY-D510 · Prototype Pollution
 
@@ -4254,6 +4513,75 @@ the mapped array's length, or drops a built-in `.filter(Boolean)` chain.
 
 ---
 
+### SKY-Q503 · Unused PostgreSQL SELECT CTE
+
+With `--quality`, Skylos follows references between common table expressions.
+If the outer statement reads neither `recent` nor its only consumer `filtered`,
+both read-only CTEs are reported. A data-changing CTE can still write rows when
+its output is unread. Skylos also preserves CTEs that contain a function call
+or row lock and the CTEs they depend on. Nested `WITH` scopes and recursive
+references are accounted for.
+
+### SKY-Q504 · PostgreSQL filter compares with NULL
+
+With `--quality`, Skylos checks ordinary comparisons against literal `NULL`
+in filters such as `WHERE`, `HAVING` and `JOIN ... ON`. Under PostgreSQL's
+default settings, `WHERE deleted_at = NULL` discards every row. Use
+`IS NULL` or `IS NOT NULL` to test whether a value is missing.
+
+### SKY-Q505 · Literal NULL in a PostgreSQL NOT IN filter
+
+With `--quality`, Skylos reports a required predicate such as
+`WHERE status NOT IN ('closed', NULL)`. Under ordinary equality, different
+statuses compare as unknown and also fail the filter. This check covers
+required conditions in `WHERE`, `HAVING`, joins, aggregate `FILTER` and
+`MERGE`. It looks for a plain column or scalar literal on the left and only
+literal values on the right. It skips projections, subqueries used as lists
+and branches under `OR` or `NOT`. See the [PostgreSQL guide](/guides/postgresql)
+for two fixes with different treatment of missing values.
+
+### SKY-Q506 · Concurrent PostgreSQL index command inside a transaction
+
+The script opens an explicit transaction and requests a concurrent index build or drop before it ends. PostgreSQL rejects that command. Skylos follows BEGIN, START TRANSACTION, COMMIT, ROLLBACK and transaction chaining within one session. Savepoints keep the outer transaction open.
+
+Run the concurrent command outside the explicit transaction. Check whether the migration runner wraps it in another transaction.
+
+### SKY-Q507 · Unsupported concurrent PostgreSQL index drop
+
+The script uses DROP INDEX CONCURRENTLY with more than one index or with CASCADE. PostgreSQL accepts a single index with the default RESTRICT behavior. Skylos checks the index list and drop behavior on the parsed command. It reports one finding when both restrictions apply.
+
+Handle each index separately. Inspect its dependencies before planning any removal.
+
+### SKY-Q508 · Mismatched PostgreSQL foreign key column counts
+
+A foreign key lists a different number of columns on each side of REFERENCES. PostgreSQL needs a target column for each referencing column. Skylos compares explicit column lists in CREATE TABLE and ALTER TABLE. An inline column REFERENCES has one local column. An omitted target list depends on the referenced primary key.
+
+Match each referencing column with its intended referenced column, in order. Confirm the target has an eligible key.
+
+### SKY-Q509 · Unreachable PostgreSQL CASE arm
+
+In a searched `CASE`, a later `WHEN` cannot be selected after `WHEN TRUE`.
+Skylos also reports a repeated `IS NULL` or `IS NOT NULL` test on the same
+unqualified column. A dotted name can call a function on the row, so Skylos
+skips it. In a simple `CASE`, it checks repeated integer or boolean literals
+when the selector has a matching literal type or a known built-in cast, such
+as `CASE priority::integer WHEN 1 THEN … WHEN 1 THEN … END`. It skips
+selectors whose comparison depends on an unknown column type. This check
+assumes ordinary equality for the built-in selector types. Read the reported
+`WHEN` and check which condition the author meant to cover.
+
+### SKY-Q510 · PostgreSQL COUNT includes every CASE result
+
+`COUNT(CASE WHEN paid THEN 1 ELSE 0 END)` counts every row because both
+possible results are non-null. To count paid orders, use
+`COUNT(*) FILTER (WHERE paid)`. The check covers `count` and
+`pg_catalog.count` when every result, including an explicit `ELSE`, is a
+non-null literal of the same family. It also applies to window and filtered
+counts. An omitted `ELSE` produces null for an unmatched row. `DISTINCT`
+counts, ordered counts and calls qualified with another schema stay quiet. If
+the project defines its own unqualified `count` overload, check which aggregate
+the database selects.
+
 ### SKY-Q701 · Coupling Between Objects (CBO)
 
 | | |
@@ -4386,6 +4714,32 @@ This rule is intentionally conservative. It skips short-lived temps, counters, e
 
 ---
 
+### SKY-Q807 · Sibling Package Dependency Cycle
+
+| | |
+|---|---|
+| **Severity** | LOW |
+| **Languages** | Python |
+| **What** | Sibling packages depend on one another through resolved top-level imports |
+
+A package cycle can span different files in each package. For example,
+`shop.billing.invoices` imports `shop.orders.records`, while
+`shop.orders.checkout` imports `shop.billing.records`. The
+`shop.billing` and `shop.orders` packages depend on one another even
+though the imports between individual modules form no loop.
+
+Skylos groups imports by sibling packages with a scanned `__init__.py`.
+It reports one finding for each mutually dependent group and lists the
+contributing import sites. Test files and imports inside functions or
+`if TYPE_CHECKING` blocks are outside this check.
+
+Run `skylos lint` to check the current directory. To include the rule in
+ordinary quality scans and the `skylos cleanup` queue, set
+`check_package_cycles = true` under `[tool.skylos.architecture]` in
+`pyproject.toml`.
+
+---
+
 ### SKY-C303 · Too Many Arguments
 
 | | |
@@ -4435,10 +4789,18 @@ def create_user(data: UserData): ...
 
 | | |
 |---|---|
-| **Severity** | MEDIUM |
-| **Languages** | Python |
+| **Severity** | LOW |
+| **Languages** | Python, TypeScript, JavaScript |
 | **What** | Modules import each other in a cycle |
 | **Risk** | Cycles make initialization order, tests, and refactors harder to reason about |
+
+Skylos follows Python top-level imports and TypeScript or JavaScript
+load-time imports. Type-only imports and dynamic `import()` are
+outside the cycle check. Findings list contributing import sites.
+
+To record existing architecture findings, run
+`skylos baseline . --architecture`. Then use `skylos lint --baseline`
+to check for findings outside that baseline.
 
 ---
 

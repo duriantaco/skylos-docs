@@ -3,7 +3,7 @@ title: "CLI to Dashboard Workflow"
 description: "The verified end-to-end flow from the local Skylos CLI to Skylos Cloud."
 ---
 
-This is the operational guide for the cloud workflow. It reflects the current `skylos` CLI and `skylos-cloud` app behavior.
+This is the step-by-step guide for connecting the Skylos CLI to Skylos Cloud.
 
 Short version: five steps, in this order, and no token. See
 [Getting Started](/#skylos-cloud-step-by-step) for what each step shows.
@@ -18,27 +18,28 @@ skylos setup        # 5. after the merge: makes the Skylos check required
 ```
 
 Use this page when you want to answer:
-- Which command should I run?
-- What gets stored locally vs in the cloud?
-- When do I need a GitHub repo URL?
+- Which Cloud CLI command should I run?
+- What gets stored locally vs in Skylos Cloud?
+- When do I need to link a GitHub repository URL?
 - How do policy, suppressions, custom rules, and CI fit together?
 
-If you only want the feature overview, read [Cloud Platform](/cloud). For auth details, read [Authentication](/authentication). For CI examples, read [CI/CD Integration](/ci-cd).
-For security-team review and procurement posture, read [Enterprise Trust](/enterprise-trust).
+If you want a tour of every Skylos Cloud component, read [Cloud Platform](/cloud). For auth details, read [Authentication](/authentication). For CI examples, read [CI/CD Integration](/ci-cd).
+For security-team evaluation notes, read [Enterprise Trust](/enterprise-trust).
 
 ## Command Map
 
-| You want to... | Use this | What it actually does |
+| You want to... | Use this | What it does |
 |---|---|---|
-| Scan, upload and see the gate | `skylos cloud` | Runs every check (`-a`) unless you name some, shows the findings, uploads them to Skylos Cloud, then prints this branch's quality gate and one link to it. The first run opens the browser login |
-| Connect or switch the current repo's cloud project | `skylos login` or `skylos project use` | Opens the browser chooser, lets you pick or create a project, verifies the token, and links this repo |
-| Upload with the manual flag | `skylos . --danger --upload` | The manual form of `skylos cloud`: runs the analysis you picked locally, then uploads findings and metadata to Skylos Cloud |
-| Keep local policy in sync | `skylos sync pull` | Writes `.skylos/config.yaml`, which later scans apply, and `.skylos/suppressions.json`, which local scans don't read yet |
-| See which project this repo uses | `skylos project status` | Shows the repo link and active project |
-| List known linked projects | `skylos project list` | Shows locally saved projects from `~/.skylos/credentials.json` |
-| Switch or remove the repo link | `skylos project use` / `skylos project unlink` | Rebinds the repo or removes only the repo-to-project link |
-| Check the saved cloud connection | `skylos sync status` | Verifies the saved token against `/api/sync/whoami` |
-| Connect headlessly with an API key | `skylos sync connect <token>` | Stores the token and links the repo without browser auth |
+| Scan, upload and see the gate | `skylos cloud` | Runs every check (`-a`) unless you name some, shows findings, uploads them to Skylos Cloud, and prints this branch's quality gate and dashboard link. Opens browser sign-in on first run. |
+| Connect or switch this repo's Cloud project | `skylos login` or `skylos project use` | Opens the browser project picker so you can link this repo to an existing or new Cloud project. |
+| Upload only selected checks | `skylos . --danger --upload` | Manual form of `skylos cloud`: uploads only the checks you chose. |
+| Pull Cloud policy into your repo | `skylos sync pull` | Pulls your project's Cloud policy into `.skylos/config.yaml` (preview first with `--dry-run`). |
+| See which project this repo uses | `skylos project status` | Shows the repo link and active Cloud project. |
+| List linked projects on this machine | `skylos project list` | Lists saved local project links. |
+| Switch or remove the repo link | `skylos project use` / `skylos project unlink` | Rebinds the repo or removes only the local repo-to-project link. |
+| Check the saved connection | `skylos sync status` or `skylos whoami` | Verifies your saved connection and prints the active account/project. |
+| Connect headlessly with a project token | `skylos sync connect <token>` | Saves a project token and links the repo without opening a browser. |
+| Resend an interrupted upload | `skylos upload --retry` | Retries locally queued uploads saved after a network hiccup. |
 
 ## End-to-End Flow
 
@@ -92,11 +93,10 @@ skylos login
 `skylos project use` uses the same browser chooser but is framed around selecting the project for the current repo.
 
 What happens:
-1. The CLI opens `skylos.dev/cli/connect`.
+1. The CLI opens `skylos.dev` in your browser.
 2. You sign in with GitHub if needed.
 3. You pick an existing project or create a new one.
-4. The CLI verifies the returned token with `/api/sync/whoami`.
-5. The CLI stores credentials and writes the repo link.
+4. The CLI confirms the connection, saves your local credentials, and writes the repo link.
 
 Files written locally:
 - `~/.skylos/credentials.json`
@@ -189,27 +189,17 @@ If the CLI has a valid cloud token, it also asks Skylos Cloud for org-level cust
 
 ## 4. What Appears in Skylos Cloud
 
-Workspace navigation currently includes:
-- `Overview`
-- `Projects`
-- `Scans`
-- `Issues`
-- `Exceptions`
-- `Rules`
-- `Trends`
+In the sidebar, Skylos Cloud groups views into four areas:
+- **Code:** `Home`, `Pull requests`, `Issues`, `Supply chain`
+- **AI:** `Coding agents`, `AI app safety`, `Deep scans`
+- **Governance:** `Policy`, `Not fixing`, `Audit evidence`, `Compliance reports`
+- **Workspace:** `Settings`, `Billing`
 
-Each project currently has tabs for:
-- `Overview`
-- `Scans`
-- `Issues`
-- `Suppressions`
-- `Defense`
-- `Provenance`
-- `Settings`
+Each project has tabs for **Overview**, **Issues**, **Pull requests**, **Scans**, **Settings**, and **More** (including **Scanner proof**). See [Cloud Platform](/cloud#skylos-cloud-components-at-a-glance) for what each area is for and how to use it.
 
-In practice, the cloud split looks like this:
-- CLI: runs analysis
-- Cloud: stores history, groups recurring findings, applies shared policy, manages suppressions, and exposes team workflows
+In practice, the split is simple:
+- **CLI:** runs analysis on your machine or in CI
+- **Cloud:** keeps scan history, runs team quality gates, manages policy and exceptions, and builds audit/compliance reports
 
 ## 5. Configure the Project in the Dashboard
 

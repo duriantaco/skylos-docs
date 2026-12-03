@@ -142,6 +142,26 @@ input.
 
 ---
 
+## Test coverage and code duplication gates
+
+You can also enforce overall and refactor-aware new-code limits on test coverage and copy-pasted code:
+
+```bash
+skylos . -a --diff origin/main --gate \
+  --coverage-report coverage.xml \
+  --min-new-coverage 80 \
+  --duplication \
+  --max-new-duplication 3
+```
+
+- Moving or renaming code without changing its behavior is exempted from new-code failures by default.
+- Missing or unusable coverage reports exit `2` instead of silently passing.
+- On Skylos Cloud (Workspace plan), set `min_coverage`, `min_new_coverage`, `max_duplication`, and `max_new_duplication` in **Policy** to enforce them across PRs and sync them back to CI via `skylos sync pull`.
+
+See [Test Coverage](/test-coverage) and [Code Duplication](/code-duplication) for formats and config options.
+
+---
+
 ## What a failure looks like
 
 If Skylos detects **new violations**, it blocks and prints an action link:

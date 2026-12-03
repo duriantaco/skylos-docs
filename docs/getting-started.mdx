@@ -9,13 +9,34 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 This guide covers the fastest path from installation to a useful local scan.
-Skylos works as a local CLI first; cloud upload, LLM review, and CI gates are
-optional layers you can add later.
+Skylos works as a local CLI first — no account, no API key, and no LLM needed.
+CI pull-request gates, optional LLM review, and Skylos Cloud are layers you can
+add later.
+
+## The 8 Command Groups at a Glance
+
+Skylos covers local code scans, coding-agent guardrails, CI pull-request gates,
+release checks, and Skylos Cloud. Everything is split into **8 groups** so you
+always know where to start:
+
+| # | Group | What it is used for | Key commands |
+|---:|---|---|---|
+| **1** | [**Start Here & Daily Workflow**](/commands#1-start-here--daily-workflow) | Set up a repository once and open one local page for your code map, changes, and check runs every day. | `skylos setup`, `skylos open`, `skylos doctor` |
+| **2** | [**Code Scanning, Cleanup & Reports**](/commands#2-code-scanning-cleanup--reports) | Scan locally for dead code, security flaws, secrets, vulnerable packages, quality issues, import cycles, and debt. | `skylos .`, `skylos . -a`, `skylos lint`, `skylos report`, `skylos clean`, `skylos cleanup` |
+| **3** | [**Coding Agent Guardrails**](/commands#3-coding-agent-guardrails) | Check Claude Code, Codex, and Cursor while they edit code, block fake installs or secret reads, and verify when they say "done". | `skylos agent install-hooks`, `skylos done --base main`, `skylos verify`, `skylos mcp` |
+| **4** | [**AI Review & AI App Safety**](/commands#4-ai-review--ai-app-safety) | Run optional LLM audits and dead-code review, or check guardrails and runtime behavior of AI/LLM apps you build. | `skylos discover`, `skylos defend`, `skylos agent test`, `skylos agent scan` |
+| **5** | [**CI/CD & Pull Request Gates**](/commands#5-cicd--pull-request-gates) | Block failing pull requests, post inline comments, and require human sign-off on risky edits in any CI. | `skylos cicd init`, `skylos cicd gate`, `skylos cicd risk-review` |
+| **6** | [**Release, Containers & External Scanners**](/commands#6-release-containers--external-scanners) | Check built GPU artifacts, scan pinned container images, verify signed Cloud deploy verdicts, and compare scanners. | `skylos preflight`, `skylos image scan`, `skylos verify-verdict`, `skylos compare` |
+| **7** | [**Config, Baselines & Utilities**](/commands#7-config-baselines--utilities) | Set up config files, freeze existing findings in a baseline, whitelist symbols, manage rules/cache, or migrate from Sonar. | `skylos init`, `skylos baseline`, `skylos whitelist`, `skylos rules` |
+| **8** | [**Skylos Cloud (Optional)**](/cloud) | Upload scans to the team web dashboard, enforce shared PR gates and policies, track decisions, and generate compliance reports. | `skylos cloud`, `skylos login`, `skylos sync`, `skylos credits` |
+
+See **[All Commands by Group](/commands)** for every command in each group.
 
 ## Key Commands
 
 ```bash
 pip install skylos
+skylos . -a          # run every check locally; nothing leaves your machine
 ```
 
 No account needed. Your code and findings stay on your machine.
@@ -25,7 +46,7 @@ No account needed. Your code and findings stay on your machine.
 | Find dead code | `skylos .` |
 | Run every check: security, secrets, dependencies, quality, AI-code mistakes | `skylos . -a` |
 | Check only what your branch changed | `skylos . -a --diff origin/main` |
-| Fail the build when the gate fails | `skylos . --gate` |
+| Fail the build when the local gate fails | `skylos . --gate` |
 | Check the agent really finished (runs your tests) | `skylos done --base main` |
 | Check every pull request in CI | `skylos cicd init` |
 | Set up Claude Code and Codex in this repo | `skylos setup` |
@@ -35,8 +56,11 @@ OSV.dev for known CVEs, and PyPI or npm for packages that don't exist.
 
 ## Skylos Cloud, Step by Step
 
-Optional. See every scan online and block pull requests that fail. Five
-steps, in this order, from your repository folder. No token to copy.
+Optional (paid plans + Free tier and a 14-day Workspace trial, no card required).
+See every scan online, enforce shared team policies, and block pull requests that
+fail — five steps from your repository folder, with no token to copy. See
+[Cloud Platform & Components](/cloud) for what every Cloud area is for and how
+to use it.
 
 ```mermaid
 flowchart TD

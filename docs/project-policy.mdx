@@ -20,6 +20,7 @@ Project policy currently covers:
 - quality thresholds
 - gate enable/disable
 - gate mode and thresholds
+- test coverage and code duplication limits (Workspace plan)
 - enabled scan categories
 - exclude paths
 - project-scoped governance prompt rules
@@ -83,7 +84,20 @@ Supported gate modes:
 Plan behavior:
 
 - Free: `zero-new` only
-- Workspace / Enterprise: advanced gate modes available
+- Workspace / Enterprise: advanced gate modes and test coverage / code duplication limits (`min_coverage`, `min_new_coverage`, `max_duplication`, `max_new_duplication`)
+
+### 2b. Test Coverage, Code Duplication & SonarQube Import (Workspace)
+
+Under **Test coverage & code duplication**, Admins and Owners on the Workspace plan can set optional percentage limits (0–100%) for:
+
+- **Minimum overall test coverage** (`min_coverage`)
+- **Minimum new-code test coverage** (`min_new_coverage`, evaluated on PRs and diff scans)
+- **Maximum overall code duplication** (`max_duplication`)
+- **Maximum new-code duplication** (`max_new_duplication`, evaluated on PRs and diff scans)
+
+Leave any field blank to turn it off. Configured limits sync to local and CI workflows with `skylos sync pull`, are checked by the workspace strictness lock, and are preserved when individual findings are reviewed or suppressed (only a logged **Merge anyway** override passes a failed code-health check).
+
+You can also open **Import from SonarQube** in the policy editor to upload or paste `sonar-project.properties`, a Sonar `/api/qualitygates/show` JSON export, or output from `skylos sonar import`. It fills in the draft without saving so you can review pending changes and preview impact first.
 
 ### 3. Scan Categories
 

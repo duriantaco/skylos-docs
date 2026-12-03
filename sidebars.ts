@@ -1,61 +1,23 @@
 const sidebars = {
   tutorialSidebar: [
-    { 
-      type: 'doc', 
-      id: 'getting-started', 
-      label: 'Getting Started', 
-      className: 'sb-rocket' 
-    },
-    { 
-      type: 'doc', 
-      id: 'quick-start', 
-      label: 'Quick Start', 
-      className: 'sb-quickstart' 
-    },
-    {
-      type: 'doc',
-      id: 'workflow',
-      label: 'Tutorial: setup to PR',
-      className: 'sb-cicd'
-    },
-    { 
-      type: 'doc', 
-      id: 'installation', 
-      label: 'Installation', 
-      className: 'sb-download' 
-    },
-    { 
-      type: 'doc', 
-      id: 'vscode', 
-      label: 'VSC Extension', 
-      className: 'sb-box' 
-    },
-    {
-      type: 'doc',
-      id: 'mcp-server',
-      label: 'MCP Server',
-      className: 'sb-activity'
-    },
     {
       type: 'category',
-      label: 'Cloud',
-      className: 'sb-cloud',
+      label: '1. Start Here',
+      className: 'sb-rocket',
       collapsible: false,
       items: [
-        { type: 'doc', id: 'cloud', label: 'Cloud Platform' },
-        { type: 'doc', id: 'scanner-comparison', label: 'Scanner Comparison' },
-        { type: 'doc', id: 'enterprise-trust', label: 'Enterprise Trust' },
-        { type: 'doc', id: 'cloud-workflow', label: 'CLI to Dashboard' },
-        { type: 'doc', id: 'authentication', label: 'Authentication' },
-        { type: 'doc', id: 'project-policy', label: 'Project Policy' },
-        { type: 'doc', id: 'custom-rules', label: 'Custom Rules' },
-        { type: 'doc', id: 'billing', label: 'Billing & Credits' },
-        { type: 'doc', id: 'compliance-reports', label: 'Compliance Reports' },
+        { type: 'doc', id: 'getting-started', label: 'Getting Started' },
+        { type: 'doc', id: 'commands', label: 'All Commands by Group' },
+        { type: 'doc', id: 'quick-start', label: 'Quick Start' },
+        { type: 'doc', id: 'workflow', label: 'Tutorial: Setup to PR' },
+        { type: 'doc', id: 'installation', label: 'Installation' },
+        { type: 'doc', id: 'vscode', label: 'VS Code Extension' },
       ],
     },
+
     {
       type: 'category',
-      label: 'Scanning',
+      label: '2. Code Scanning & Cleanup',
       className: 'sb-gauge',
       collapsible: false,
       items: [
@@ -63,51 +25,46 @@ const sidebars = {
         { type: 'doc', id: 'smart-tracing', label: 'Smart Tracing' },
         { type: 'doc', id: 'security-analysis', label: 'Security' },
         { type: 'doc', id: 'supply-chain', label: 'Supply Chain' },
-        { type: 'doc', id: 'release-reliability', label: 'Release Reliability' },
+        { type: 'doc', id: 'code-quality', label: 'Code Quality' },
+        { type: 'doc', id: 'test-coverage', label: 'Test Coverage' },
+        { type: 'doc', id: 'code-duplication', label: 'Code Duplication' },
+        { type: 'doc', id: 'type-checking', label: 'Type Checking' },
+        { type: 'doc', id: 'technical-debt', label: 'Technical Debt' },
+        { type: 'doc', id: 'graph', label: 'Codebase Graph' },
+        { type: 'doc', id: 'change-map', label: 'Change Map' },
+        { type: 'doc', id: 'cleanup', label: 'Skylos Cleanup' },
+        { type: 'doc', id: 'profiling', label: 'Analysis Profiling' },
+      ],
+    },
+
+    {
+      type: 'category',
+      label: '3. Coding Agent Guardrails',
+      className: 'sb-activity',
+      collapsible: false,
+      items: [
+        { type: 'doc', id: 'ai-defects', label: 'AI Defects' },
+        { type: 'doc', id: 'ai-contracts', label: 'AI Contracts' },
+        { type: 'doc', id: 'mcp-server', label: 'MCP Server' },
+      ],
+    },
+
+    {
+      type: 'category',
+      label: '4. AI Review & AI App Safety',
+      className: 'sb-sparkles',
+      collapsible: false,
+      items: [
+        { type: 'doc', id: 'ai-features', label: 'AI Review & Remediation' },
         { type: 'doc', id: 'agent-verification', label: 'Agent Verification' },
         { type: 'doc', id: 'agent-behavior-testing', label: 'Agent Behavior Testing' },
         { type: 'doc', id: 'ai-defense', label: 'AI Defense' },
-        { type: 'doc', id: 'ai-defects', label: 'AI Defects' },
-        { type: 'doc', id: 'ai-contracts', label: 'AI Contracts' },
-        { type: 'doc', id: 'change-map', label: 'Change Map' },
-        { type: 'doc', id: 'graph', label: 'Codebase Graph' },
-        { type: 'doc', id: 'code-quality', label: 'Code Quality' },
-        { type: 'doc', id: 'type-checking', label: 'Type Checking' },
-        { type: 'doc', id: 'technical-debt', label: 'Technical Debt' },
       ],
     },
 
     {
       type: 'category',
-      label: 'Concepts',
-      className: 'sb-book',
-      collapsible: false,
-      items: [
-        'concepts/static-analysis',
-        'concepts/dead-code',
-        'concepts/pattern-detection',
-        'concepts/vibe-coding',
-      ],
-    },
-
-    {
-      type: 'category',
-      label: 'Guides',
-      className: 'sb-book-open',
-      collapsible: false,
-      items: [
-        { type: 'doc', id: 'cleanup', label: 'Skylos cleanup' },
-        { type: 'doc', id: 'profiling', label: 'Analysis Profiling' },
-        'guides/understanding-output',
-        'guides/how-it-works',
-        'guides/penalty-system',
-        'guides/legacy-codebase',
-      ],
-    },
-
-    {
-      type: 'category',
-      label: 'CI/CD',
+      label: '5. CI/CD & PR Gates',
       className: 'sb-dog',
       collapsible: false,
       items: [
@@ -117,11 +74,50 @@ const sidebars = {
       ],
     },
 
-    { 
-      type: 'doc', 
-      id: 'ai-features', 
-      label: 'AI Features', 
-      className: 'sb-sparkles' 
+    {
+      type: 'category',
+      label: '6. Release & Comparisons',
+      className: 'sb-box',
+      collapsible: false,
+      items: [
+        { type: 'doc', id: 'release-reliability', label: 'Release Reliability' },
+        { type: 'doc', id: 'scanner-comparison', label: 'Scanner Comparison' },
+      ],
+    },
+
+    {
+      type: 'category',
+      label: '7. Skylos Cloud (Optional)',
+      className: 'sb-cloud',
+      collapsible: false,
+      items: [
+        { type: 'doc', id: 'cloud', label: 'Cloud Platform & Components' },
+        { type: 'doc', id: 'cloud-workflow', label: 'CLI to Dashboard' },
+        { type: 'doc', id: 'authentication', label: 'Authentication' },
+        { type: 'doc', id: 'project-policy', label: 'Project Policy' },
+        { type: 'doc', id: 'custom-rules', label: 'Custom Rules' },
+        { type: 'doc', id: 'compliance-reports', label: 'Compliance Reports' },
+        { type: 'doc', id: 'billing', label: 'Billing & Credits' },
+        { type: 'doc', id: 'enterprise-trust', label: 'Enterprise Trust' },
+      ],
+    },
+
+    {
+      type: 'category',
+      label: 'Guides & Concepts',
+      className: 'sb-book-open',
+      collapsible: false,
+      items: [
+        'guides/understanding-output',
+        'guides/postgresql',
+        'guides/how-it-works',
+        'guides/penalty-system',
+        'guides/legacy-codebase',
+        'concepts/static-analysis',
+        'concepts/dead-code',
+        'concepts/pattern-detection',
+        'concepts/vibe-coding',
+      ],
     },
 
     {
@@ -150,24 +146,13 @@ const sidebars = {
       className: 'sb-shield',
       collapsible: false,
       items: [
-        { type: 'doc', id: 'rules-reference', label: 'Rules Reference'},
         { type: 'doc', id: 'cli-reference', label: 'CLI Reference' },
+        { type: 'doc', id: 'rules-reference', label: 'Rules Reference' },
         { type: 'doc', id: 'configuration', label: 'Configuration' },
         { type: 'doc', id: 'faq', label: 'FAQ' },
+        { type: 'link', href: 'https://skylos.dev/benchmarks', label: 'Benchmarks' },
+        { type: 'doc', id: 'competitors', label: 'Competitors' },
       ],
-    },
-
-    {
-      type: 'link',
-      href: 'https://skylos.dev/benchmarks',
-      label: 'Benchmarks',
-      className: 'sb-chart',
-    },
-    {
-      type: 'doc',
-      id: 'competitors',
-      label: 'Competitors',
-      className: 'sb-shield',
     },
   ],
 };
