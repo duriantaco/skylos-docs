@@ -209,11 +209,41 @@ The `[tool.skylos.gate]` section controls the quality gate behavior when using `
 | `max_security` | int | `0` | Maximum allowed security findings before gate fails |
 | `max_reliability` | int | `0` | Maximum allowed deployment/runtime Reliability findings before the gate fails; evaluated separately from `max_security` |
 | `max_quality` | int | `10` | Maximum allowed quality findings before gate fails |
+| `min_coverage` | float | unset | Minimum overall test coverage percentage required when `--coverage-report` is supplied |
+| `min_new_coverage` | float | unset | Minimum test coverage percentage on new or changed executable lines |
+| `max_duplication` | float | unset | Maximum overall duplicated lines percentage when `--duplication` is enabled |
+| `max_new_duplication` | float | unset | Maximum duplicated lines percentage on new or changed lines |
 | `strict` | bool | `false` | When `true`, prevents bypassing a failed gate interactively |
 
 Release Reliability findings have their own JSON bucket, count, and gate
 threshold. See [Release Reliability](./release-reliability) for the Kubernetes
 and GPU rule contracts.
+
+### Test Coverage and Code Duplication
+
+```toml
+[tool.skylos.test_coverage]
+reports = ["coverage.xml"]
+min_new_lines = 20
+refactor_aware = true
+
+[tool.skylos.duplication]
+enabled = true
+min_lines = 10
+min_tokens = 50
+min_new_lines = 20
+include_tests = false
+refactor_aware = true
+
+[tool.skylos.gate]
+min_coverage = 70.0
+min_new_coverage = 80.0
+max_duplication = 5.0
+max_new_duplication = 3.0
+```
+
+See [Test Coverage](./test-coverage) and [Code Duplication](./code-duplication)
+for report formats, `--code-health-base`, refactor-aware exemptions, and CI usage.
 
 ### Supply Chain
 

@@ -26,6 +26,8 @@ const sidebars = {
         { type: 'doc', id: 'security-analysis', label: 'Security' },
         { type: 'doc', id: 'supply-chain', label: 'Supply Chain' },
         { type: 'doc', id: 'code-quality', label: 'Code Quality' },
+        { type: 'doc', id: 'test-coverage', label: 'Test Coverage' },
+        { type: 'doc', id: 'code-duplication', label: 'Code Duplication' },
         { type: 'doc', id: 'type-checking', label: 'Type Checking' },
         { type: 'doc', id: 'technical-debt', label: 'Technical Debt' },
         { type: 'doc', id: 'graph', label: 'Codebase Graph' },

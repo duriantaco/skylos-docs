@@ -118,7 +118,8 @@ skylos . --danger --secrets --upload
 ### Pull Requests, Quality Gate & "Merge Anyway"
 
 - Every pull request scanned in CI receives a **PASS** or **FAIL** gate based on your policy.
-- Click a PR in **Pull requests** (or the GitHub check link) to see which new findings blocked it.
+- Click a PR in **Pull requests** (or the GitHub check link) to see which new findings, uncovered lines, or duplicated blocks blocked it.
+- Any scan uploaded with `--coverage-report` or `--duplication` also displays a **Code health** panel on the scan page (visible on every plan; Workspace enforces coverage and duplication thresholds).
 - On the Workspace plan, an Admin or Owner can override a failed gate using **Merge anyway** with a required reason; the override is recorded permanently in the audit log.
 
 ### Issues, "Not Fixing" & Fix Briefs
@@ -156,7 +157,8 @@ Available on paid plans for repositories connected through the Skylos GitHub App
 
 ### Policy, Custom Rules & Cloud Sync
 
-- Under **Policy**, Admins and Owners set what always blocks, how new issues are gated, quality limits, coding-agent rules, supply-chain rules, custom rules, and fix-by deadlines.
+- Under **Policy**, Admins and Owners set what always blocks, how new issues are gated, test coverage and code duplication limits (Workspace plan), quality limits, coding-agent rules, supply-chain rules, custom rules, and fix-by deadlines.
+- On the Workspace plan, **Import from SonarQube** in the policy editor lets you upload or paste `sonar-project.properties`, a Sonar quality gate JSON export, or `skylos sonar import` JSON to pre-fill exclusions and gate limits before previewing impact and saving.
 - Project-specific overrides live under **Project → Settings**.
 - Pull your Cloud policy into your repository locally with `skylos sync pull` (preview first with `skylos sync pull --dry-run`). See [Project Policy](/project-policy) and [Custom Rules](/custom-rules).
 

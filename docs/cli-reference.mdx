@@ -115,6 +115,8 @@ The report commands have different gate and network behavior:
 | In-loop AI-code verification | `skylos verify . --file src/app.py --range 40:75` | Reports a narrow set of hallucinated helpers, unfinished code, stale references, disabled controls, and API/dependency hallucinations; JSON is used for redirected or `-o` output | [AI features](/ai-features) |
 | AI hallucination contracts | `skylos contract init && skylos verify .` | Auto-discovers `.skylos/ai-contract.yml` and verifies generated code against repo-specific symbols, dependencies, APIs, route guards, and test requirements | [AI Contracts](/ai-contracts) |
 | Changed-lines review | `skylos . -a --diff origin/main` | Keeps findings focused on active work instead of legacy debt. A removed security control (SKY-L021, such as a deleted auth decorator) is still reported, even when the change only deletes the decorator line | [Quality gate docs](/quality-gate) |
+| Test coverage gate | `skylos . --coverage-report coverage.xml --code-health-base origin/main --gate` | Checks overall and new-code line coverage from LCOV, Cobertura, JaCoCo, Go `coverprofile`, or OpenCover XML, skipping pure refactors | [Test coverage](/test-coverage) |
+| Code duplication check | `skylos . --duplication --code-health-base origin/main --gate` | Detects copy-pasted code blocks across Python, TS/JS, Go, Java, Rust, PHP, and Dart while ignoring imports and generated files | [Code duplication](/code-duplication) |
 | Incumbent scanner comparison | `skylos compare . --against incumbent.sarif` | Runs Skylos beside the current scanner and produces a revision-aware scorecard: active overlap, raw unique findings by category, and eligible findings inside evidence-backed unused symbols, without replacing the current gate | [Scanner comparison](/scanner-comparison) |
 | Runtime-assisted dead-code check | `skylos . --trace` | Uses runtime traces to reduce dynamic-code false positives | [Smart tracing](/smart-tracing) |
 | Local rule pack | `skylos rules init` | Scaffolds `.skylos/rules/local.yml`, project-specific YAML checks that `--quality` and `-a` scans apply | [`skylos rules`](#skylos-rules) |
@@ -175,7 +177,7 @@ installed family map and `skylos <family> --help` for its real parser options.
 | `skylos contract <command>` | Initialize, validate, or inspect AI hallucination contracts |
 | `skylos cache <clear\|stats>` | Clear or measure cached run data |
 | `skylos whitelist [pattern\|--show]` | Manage symbol whitelist patterns |
-| `skylos sonar import [properties_file]` | Create a Skylos migration plan from Sonar properties |
+| `skylos sonar import [properties_file]` | Import `sonar-project.properties`, quality gate JSON (`--quality-gate`), and issues/suppressions (`--issues`) into Skylos config |
 | `skylos init` | Initialize project configuration |
 | `skylos doctor` | Check installation and language-engine health |
 | `skylos badge` | Print README badge Markdown |
