@@ -150,7 +150,7 @@ const sidebars = {
         { type: 'doc', id: 'rules-reference', label: 'Rules Reference' },
         { type: 'doc', id: 'configuration', label: 'Configuration' },
         { type: 'doc', id: 'faq', label: 'FAQ' },
-        { type: 'doc', id: 'case-studies', label: 'Case Studies' },
+        { type: 'link', href: 'https://skylos.dev/benchmarks', label: 'Benchmarks' },
         { type: 'doc', id: 'competitors', label: 'Competitors' },
       ],
     },
