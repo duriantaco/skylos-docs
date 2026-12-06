@@ -203,7 +203,7 @@ The development version checks these APIs under `--danger`.
 | `SKY-D386` | Legacy cipher used for encryption | HIGH | OpenSSL encrypts with DES, RC2 or RC4, or a RustCrypto CBC encryptor uses single DES. |
 | `SKY-D387` | Exposed password written to a database | HIGH | A rusqlite or SQLx write binds an exposed secret string directly to a password column. |
 | `SKY-D388` | Symmetric key embedded in source | HIGH | A JWT signing key or a supported AES-GCM key comes from fixed bytes in source. |
-| `SKY-D389` | Request text inserted into a regular expression | MEDIUM | A regex constructor receives unescaped request text between fixed parts of a pattern. |
+| `SKY-D389` | Request text inserted into a regular expression | MEDIUM | A regex constructor receives unescaped request text between fixed parts of a pattern. In TypeScript and JavaScript, request text in `new RegExp()` or `RegExp()` is reported whole or in part. |
 | `SKY-D390` | Request controls initial allocation capacity | HIGH | An unchecked request size is passed to a supported String or Vec capacity operation. |
 | `SKY-D391` | Exposed secret in a request URL | HIGH | A dispatched reqwest URL contains an exposed secret in its path or query. |
 | `SKY-D392` | Decoded request text in a log message | MEDIUM | A plain log message displays decoded request text that can contain line breaks. |
@@ -246,6 +246,13 @@ The development version checks these APIs under `--danger`.
 | `SKY-D409` | Privileged Container | HIGH | Kubernetes YAML | A Pod, standard workload template, init container or ephemeral container explicitly enables privileged mode |
 | `SKY-D410` | Host Namespace Sharing | HIGH | Kubernetes YAML | A workload explicitly enables `hostPID`, `hostIPC` or `hostNetwork` |
 | `SKY-D411` | Sensitive Host Path Mounted | HIGH | Kubernetes YAML | A container actually mounts a sensitive host directory or container-runtime socket |
+| `SKY-D421` | Container Without a securityContext | LOW | Kubernetes YAML | A container or init container sets no `securityContext`, and neither does its pod, so privilege escalation stays allowed and the image's own user runs it |
+
+#### HTML Page Policies
+
+| Rule ID | Name | Severity | Languages | Description |
+|---------|------|----------|-----------|-------------|
+| `SKY-D422` | Third-Party Script Without Subresource Integrity | LOW | HTML | A hand-written page loads one exact version of a script or stylesheet from a public package CDN without an `integrity` hash |
 
 These are source review findings. Skylos reads bounded literal YAML, including
 multi-document files and `v1/List`, without deploying manifests or contacting a
@@ -365,7 +372,7 @@ Dockerfile `RUN` instructions, and selected Dockerfile build inputs.
 | `SKY-D345` | Mutable Hugging Face Artifact Revision | HIGH | Hugging Face model, dataset, or artifact download uses a missing or mutable revision instead of an immutable commit SHA |
 | `SKY-D346` | Flask Debug Mode Enabled | HIGH | Flask application enables debug mode, exposing interactive debugger behavior in unsafe contexts |
 | `SKY-D347` | Unsafe Logging Config Listener | MEDIUM | `logging.config.listen()` starts a configuration listener that can accept unsafe logging configuration input |
-| `SKY-D348` | Insecure Temporary Filename | HIGH | `tempfile.mktemp()` creates a predictable filename without securely creating the file, allowing race-condition attacks |
+| `SKY-D348` | Insecure Temporary Filename | HIGH | `tempfile.mktemp()` creates a predictable filename without securely creating the file, allowing race-condition attacks. In TypeScript and JavaScript, a write or recursive `mkdir` at a fixed path under `os.tmpdir()` is reported; `mkdtemp` paths are not |
 | `SKY-D349` | Server-Side Template Injection | CRITICAL | Untrusted input reaches a template engine as template source (for example Flask `render_template_string` or Jinja2 `Environment.from_string`), letting an attacker run code on the server |
 
 Skylos 5.5.0 and 5.6.0 can incorrectly report `SKY-D340` in release-only
@@ -584,6 +591,7 @@ Go rules that **do** have equivalents (SQL injection, command injection, etc.) a
 | `SKY-G221` | Insecure Cookie | MEDIUM | `http.Cookie` missing `HttpOnly` or `Secure` flags |
 | `SKY-G260` | Unclosed Resource | HIGH | `os.Open`/`sql.Open` without `defer .Close()` |
 | `SKY-G280` | Weak TLS Version | HIGH | TLS 1.0 or 1.1 configured |
+| `SKY-G290` | Decompression Without a Size Limit | MEDIUM | `io.Copy`/`io.CopyBuffer` reads a gzip, zlib, flate, bzip2 or lzw reader, or a zip entry, to the end |
 
 **Go remap table** — the Go binary outputs `SKY-G` IDs which are translated before reporting:
 
@@ -2940,9 +2948,14 @@ hung workers cannot run indefinitely.
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | GitHub Actions YAML |
+| **Languages** | GitHub Actions YAML; Gitea and Forgejo workflows |
 | **What** | `uses:` references a mutable branch or tag instead of a full commit SHA |
 | **Risk** | Upstream action changes can alter trusted CI behavior |
+
+Each step is reported on its own line. Local actions (`./`, `$/`) are not
+reported. Gitea (`.gitea/workflows`) and Forgejo (`.forgejo/workflows`) run
+the same `uses:` syntax and fetch actions from GitHub or a mirror by default,
+so only this rule and SKY-D296 run on those files.
 
 ---
 
@@ -2984,7 +2997,7 @@ hung workers cannot run indefinitely.
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | GitHub Actions YAML |
+| **Languages** | GitHub Actions YAML; Gitea and Forgejo workflows |
 | **What** | Workflow containers or Docker commands use mutable image tags |
 | **Risk** | Image contents can change without a repository diff |
 
@@ -3831,6 +3844,61 @@ See the [Kubernetes Pod Security Standards](https://kubernetes.io/docs/concepts/
 
 ---
 
+### SKY-D421 · Kubernetes Container Without a securityContext
+
+**LOW · Kubernetes YAML.** Reports a container or init container that sets no
+`securityContext` in a pod that sets none either. Kubernetes then allows
+privilege escalation and runs the user built into the image, which for most
+images is root. Set at least `allowPrivilegeEscalation: false` and
+`runAsNonRoot: true`.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  template:
+    spec:
+      containers:
+        - name: web
+          image: example/web:1.4.2
+```
+
+Any `securityContext`, even an empty one, is taken as a deliberate choice and
+not reported. The rule also stays silent for Helm templates, files with
+template syntax, Windows pods, and test or example folders. It stays silent for
+the whole repository when something could change manifests before they run:
+Kustomize patches, kpt or ytt overlays, admission policies (Kyverno,
+Gatekeeper mutation, mutating webhooks and others), or Flux and Argo CD
+manifests.
+
+---
+
+### SKY-D422 · Third-Party Script Without Subresource Integrity
+
+**LOW · HTML.** Reports a `<script src>` or stylesheet `<link>` with no
+`integrity` attribute that loads one exact `x.y.z` version over `https` from a
+public package CDN whose published files never change: cdnjs, jsDelivr `/npm/`,
+unpkg, Google Hosted Libraries, code.jquery.com and BootstrapCDN. If the CDN or
+the package account is compromised, the altered file runs with full access to
+the page. Because the version is fixed, the hash never needs updating.
+
+```html
+<!-- Flagged -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+<!-- Not flagged -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"
+        integrity="sha384-..." crossorigin="anonymous"></script>
+```
+
+Version ranges and `latest`, other hosts (Google Fonts, tag managers,
+analytics), first-party and relative URLs, templates, page fragments, generated
+or vendored pages and test files are not reported.
+
+---
+
 ### SKY-D385 · Concurrent Django debit
 
 A registered Django view checks a numeric field, subtracts from its value in Python and saves the instance. Two requests can read the same balance and overwrite a debit. The warning points to the save and names the earlier read and check. Make the balance condition part of the database update, or lock the row before reading it inside the transaction.
@@ -4116,6 +4184,30 @@ f, err := os.Open("data.txt")
 if err != nil { return err }
 defer f.Close()
 ```
+
+---
+
+### SKY-G290 · Decompression Without a Size Limit
+
+| | |
+|---|---|
+| **Severity** | MEDIUM |
+| **Languages** | Go |
+| **What** | `io.Copy` or `io.CopyBuffer` reads a decompressing reader to the end with no limit |
+| **Risk** | A few kilobytes of compressed input can expand to gigabytes and exhaust memory or disk |
+
+```go
+// Bad
+gz, _ := gzip.NewReader(body)
+io.Copy(out, gz)
+
+// Good
+gz, _ := gzip.NewReader(body)
+io.Copy(out, io.LimitReader(gz, maxSize))
+```
+
+Not reported for a limited reader, `io.CopyN`, `io.Discard`, embedded or literal
+compressed data, or test files.
 
 ---
 
