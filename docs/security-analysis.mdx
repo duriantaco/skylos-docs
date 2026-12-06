@@ -431,7 +431,7 @@ Skylos detects hardcoded credentials that should never be in source code:
 |----------|-----------------|-----------------|
 | AWS | Access keys | `AKIA...` |
 | GitHub | Personal access tokens | `ghp_...`, `gho_...` |
-| Slack | Bot and user tokens | `xoxb-...`, `xoxp-...` |
+| Slack | Bot, user, and session tokens. The provider check skips names such as `xoxb-test-token-123`. | `xoxb-...`, `xoxp-...` |
 | Stripe | Live API keys | `sk_live_...`, `rk_live_...` |
 | Generic | Common variable names | `api_key = "..."`, `password = "..."` |
 

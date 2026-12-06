@@ -95,6 +95,11 @@ findings.
 with a shell `#!` line), C and C++ sources and headers, Dockerfiles, Terraform
 `.tf`/`.tfvars`/`.hcl`, `.properties`, XML, Gradle, `.npmrc` and `.pypirc`.
 
+The secrets scanner also reads Markdown and `.txt` files. In a full scan,
+a same-folder alias such as `CLAUDE.md` pointing to `AGENTS.md` is covered
+when the target is in scope and uses the same secret rules. Skylos reads
+that target directly. Rejected links in scope are reported as unchecked.
+
 ## Config And Deployment Support
 
 Skylos also scans security-relevant configuration and deployment files when
@@ -104,6 +109,8 @@ model as source-code rules.
 | Surface | Files | Security Scope |
 |:---|:---|:---|
 | GitHub Actions | `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `action.yml`, `action.yaml` | dangerous triggers, token permissions, unpinned actions, template injection, secrets, OIDC, cache, and artifact policy |
+| Gitea and Forgejo workflows | `.gitea/workflows/`, `.forgejo/workflows/` (`.yml` and `.yaml`) | unpinned actions and mutable container images (`SKY-D292`, `SKY-D296`); the other workflow rules describe GitHub itself and do not run there |
+| HTML pages | `*.html`, `*.htm` | scripts and stylesheets loaded from a public CDN at a fixed version without Subresource Integrity (`SKY-D422`) |
 | GitLab CI | `.gitlab-ci.yml` | mutable images, unpinned includes, literal secrets, untrusted eval, Docker-in-Docker, OIDC, cache, timeout, and runner-tag policy |
 | Agent and editor config | `.claude/settings.json`, `.gemini/settings.json`, `.cursor/hooks.json`, `.codex/hooks.json`, `.vscode/tasks.json`, `.mcp.json` and other MCP configs | committed hooks and folder-open tasks, unpinned or hidden-path MCP servers, impersonating MCP packages, and API base-URL overrides |
 | Dockerfile | `Dockerfile`, `Dockerfile.*`, `*.dockerfile` | dangerous `RUN` commands, remote `ADD` without checksum, and literal build `ARG` / `ENV` secrets |

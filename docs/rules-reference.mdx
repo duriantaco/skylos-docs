@@ -202,7 +202,7 @@ The development version checks these APIs under `--danger`.
 | `SKY-D386` | Legacy cipher used for encryption | HIGH | OpenSSL encrypts with DES, RC2 or RC4, or a RustCrypto CBC encryptor uses single DES. |
 | `SKY-D387` | Exposed password written to a database | HIGH | A rusqlite or SQLx write binds an exposed secret string directly to a password column. |
 | `SKY-D388` | Symmetric key embedded in source | HIGH | A JWT signing key or a supported AES-GCM key comes from fixed bytes in source. |
-| `SKY-D389` | Request text inserted into a regular expression | MEDIUM | A regex constructor receives unescaped request text between fixed parts of a pattern. In TypeScript and JavaScript, request text in `new RegExp()` or `RegExp()` is reported whole or in part. |
+| `SKY-D389` | Request text inserted into a regular expression | MEDIUM | A regex constructor receives unescaped request text between fixed parts of a pattern. In TypeScript and JavaScript, request text in `new RegExp()` or `RegExp()` is reported whole or in part; an escaped value (a `replace` escape or lodash `escapeRegExp`), a literal allowlist, a name rejected unless a collection holds it (when nothing in the file stores request values as that collection's keys), and test files are not reported. |
 | `SKY-D390` | Request controls initial allocation capacity | HIGH | An unchecked request size is passed to a supported String or Vec capacity operation. |
 | `SKY-D391` | Exposed secret in a request URL | HIGH | A dispatched reqwest URL contains an exposed secret in its path or query. |
 | `SKY-D392` | Decoded request text in a log message | MEDIUM | A plain log message displays decoded request text that can contain line breaks. |
@@ -260,6 +260,13 @@ cluster. File and policy outcomes appear in
 explicitly required unresolved policies produce an analysis error. Helm
 rendering, arbitrary custom workloads, Windows host paths and admission-time
 mutations are outside this scope.
+
+A Helm template with template syntax under a chart's `templates/` folder
+can require rendering before Skylos reads it as YAML. An unrendered template
+records a coverage gap (`kubernetes_template_unrendered`). A regular scan
+continues. Strict scans, gates that require complete coverage, and scans or
+gates that require an affected Kubernetes rule fail on the gap. Render the
+chart to check the resulting manifests.
 
 #### AI Defects
 
@@ -368,7 +375,7 @@ Dockerfile `RUN` instructions, and selected Dockerfile build inputs.
 | `SKY-D342` | Dockerfile Remote ADD Without Checksum | HIGH | Dockerfile `ADD` fetches a remote URL without `--checksum`, allowing the build to consume mutable or tampered artifacts |
 | `SKY-D343` | Dockerfile Literal Secret Build Value | HIGH | Dockerfile `ARG` or `ENV` sets a secret-looking name to a literal value that can be baked into image layers or build metadata |
 | `SKY-D344` | Trojan Source Bidirectional Unicode | HIGH | Python source contains bidirectional Unicode control characters that can visually hide or reorder executed code |
-| `SKY-D345` | Mutable Hugging Face Artifact Revision | HIGH | Hugging Face model, dataset, or artifact download uses a missing or mutable revision instead of an immutable commit SHA |
+| `SKY-D345` | Mutable Hugging Face Artifact Revision | HIGH–LOW | Hugging Face model, dataset, or artifact download uses a missing or mutable revision instead of an immutable commit SHA. HIGH for model weights, Hub file downloads and `trust_remote_code`; MEDIUM for a Hub dataset; LOW for a config, tokenizer, processor or feature extractor, which is data only |
 | `SKY-D346` | Flask Debug Mode Enabled | HIGH | Flask application enables debug mode, exposing interactive debugger behavior in unsafe contexts |
 | `SKY-D347` | Unsafe Logging Config Listener | MEDIUM | `logging.config.listen()` starts a configuration listener that can accept unsafe logging configuration input |
 | `SKY-D348` | Insecure Temporary Filename | HIGH | `tempfile.mktemp()` creates a predictable filename without securely creating the file, allowing race-condition attacks. In TypeScript and JavaScript, a write or recursive `mkdir` at a fixed path under `os.tmpdir()` is reported; `mkdtemp` paths are not |
@@ -752,8 +759,8 @@ Go-specific rules scan `.go` files. Secrets and cross-language rules also scan t
 | Rule ID | Name | Severity | Description |
 |---------|------|----------|-------------|
 | `SKY-U001` | Unused Function | LOW | Function defined but never called |
-| `SKY-U002` | Unused Import | LOW | An imported name has no known use. A direct import in a pytest test module stays uncertain when Skylos cannot resolve its fixture provider. |
-| `SKY-U003` | Unused Variable | LOW | Variable assigned but never read |
+| `SKY-U002` | Unused Import | LOW | An imported name has no known use. Checks Python imports in tests, examples, and benchmarks. A direct import in a pytest test module stays uncertain when Skylos cannot resolve its fixture provider. |
+| `SKY-U003` | Unused Variable | LOW | Variable assigned but never read. In test, example and benchmark files only Python function locals are checked. A config or CI line that runs a file with Python (`python scripts/report.py`) does not keep its variables in use |
 | `SKY-U004` | Unused Class | LOW | Class defined but never instantiated or subclassed |
 | `SKY-U005` | Unused Dependency | MEDIUM | With `--quality`, a declared Python or npm dependency has no supported source, command or configuration use; unresolved consumers prevent absence claims |
 | `SKY-U006` | Unused Parameter | LOW | Function parameter is never referenced |
@@ -946,6 +953,11 @@ $user = json_decode($_POST["payload"], true);
 
 In Rust, the digest input must come from an exposed `secrecy::SecretString` or its bytes. Hashing ordinary data as a checksum stays quiet.
 
+Skylos marks certain MD5 or SHA-1 digests cut to 64 bits or fewer as low
+risk when they serve as identifiers for ordinary data, such as cache keys.
+These findings stay in JSON and count toward the security limit. Credential
+and certificate digests retain their normal classification.
+
 ```python
 # Bad
 hashlib.md5(data)
@@ -982,6 +994,11 @@ sha256.New()                # Go
 | **Risk** | Database compromise, data theft, data destruction |
 
 Rust checks when request text or a supported reqwest response body becomes part of an executed query. Values bound separately to fixed SQL stay quiet. For async drivers Skylos checks that the operation runs, for example when a SQLx query is awaited.
+
+In Go, Skylos can prove SQL text is fixed through constants, placeholder
+lists, fixed column choices, `strings.Builder`, and private helpers with
+proven inputs. This proof requires enough source to resolve the relevant
+bindings. Caller-controlled text can still produce a finding.
 
 ```python
 # Bad (Python)
@@ -1167,6 +1184,11 @@ For reqwest, Skylos checks whether request data can choose the host of a dispatc
 
 For Go, a project scan can follow a directly resolved call into another file in the same buildable package. For Ruby on Rails, Skylos checks supported request parameters that can reach an outbound HTTP call.
 
+In TypeScript and JavaScript, a `fetch` or axios URL whose literal host is
+followed by `/`, `?`, `#` or a port the code fills in, such as
+`` `http://127.0.0.1:${port}/health` ``, has a fixed host and is not reported.
+Request data in that port is still reported.
+
 ```python
 # Bad
 response = requests.get(user_url)
@@ -1302,6 +1324,16 @@ if output_path.exists() and output_path.is_symlink():
 fd = os.open(output_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
 ```
 
+A path that only the program's operator sets (a command-line argument or an
+environment variable) is not reported, unless the project launches the
+program with untrusted arguments. `parse_args()` on a parser built by a
+helper is traced through the project: an argparse parser is operator input,
+a flask-restful, flask-restx or webargs parser is request data.
+
+An exclusive create (`open(p, "x")`, or `os.open` with `O_CREAT | O_EXCL`)
+protects the opening operation. Skylos checks each later open separately
+because it resolves the path again.
+
 ---
 
 ### SKY-D325 · Symlink-Following File Read
@@ -1324,6 +1356,10 @@ if path.is_symlink() or not stat.S_ISREG(st.st_mode):
 if st.st_size > MAX_BYTES:
     raise ValueError("input too large")
 ```
+
+Skylos checks operator-only paths as described in `SKY-D324`. A later read
+of the same name is checked independently, including whether it has a size
+limit.
 
 ---
 
@@ -2030,6 +2066,11 @@ document.write(userInput)
 el.textContent = userInput
 ```
 
+For TypeScript and JavaScript, Skylos can prove that JSON serialization of
+literal values produces fixed HTML content. It still checks that content
+for active markup. The proof also supports an unexported constant object or
+array of literals used only by `JSON.stringify()`.
+
 ---
 
 ### SKY-D227 · XSS (Template)
@@ -2148,6 +2189,14 @@ response.sendRedirect(next);
 
 Skylos treats `startsWith("/")` alone as insufficient because protocol-relative
 URLs such as `//evil.example` can still leave the trusted origin.
+
+In TypeScript, a redirect to a `const` URL object such as
+`new URL("/settings", request.url)` or `new URL("https://accounts.example.com/auth")`,
+or to its `href` or `toString()`, is not reported when the object is not
+exported and every use only reads it, changes its `searchParams`, `search`,
+`hash` or `pathname`, or redirects to it. Writing its `href`, `host`,
+`protocol` or `port`, or passing it to another function, makes it untrusted
+again.
 
 ---
 
@@ -3010,10 +3059,15 @@ so only this rule and SKY-D296 run on those files.
 
 | | |
 |---|---|
-| **Severity** | HIGH |
+| **Severity** | HIGH with no tag or `latest`. MEDIUM for other mutable tags or expression-based GitHub images. |
 | **Languages** | GitHub Actions YAML; Gitea and Forgejo workflows |
 | **What** | Workflow containers or Docker commands use mutable image tags |
 | **Risk** | Image contents can change without a repository diff |
+
+Skylos reports each flagged image on its own line. The rule also checks
+Gitea and Forgejo job containers, services, and `docker://` steps. On Forgejo,
+the job container and service checks skip images without a registry or
+namespace path, and jobs targeted to an `lxc` runner.
 
 ---
 
@@ -3059,6 +3113,14 @@ so only this rule and SKY-D296 run on those files.
 | **What** | Untrusted data is written to `$GITHUB_ENV` or `$GITHUB_PATH` |
 | **Risk** | Later steps can inherit attacker-controlled environment or executable paths |
 
+In a bash or sh step, an `echo` whose every expansion is fixed is not
+reported: runner variables that hold the runner's own paths and run facts
+(`$RUNNER_TEMP`, `$GITHUB_WORKSPACE`, `$GITHUB_SHA`, but not
+`$GITHUB_HEAD_REF` or `$GITHUB_ACTOR`), variables the step first sets from
+fixed values, `$?`, `$((...))`, and `dirname`, `basename` or `mktemp` of fixed
+arguments. Command output, variables from an earlier step, `${{ }}`
+expressions, `printf` and heredocs are still reported.
+
 ---
 
 ### SKY-D301 · Hardcoded Container Credentials
@@ -3080,6 +3142,9 @@ so only this rule and SKY-D296 run on those files.
 | **Languages** | GitHub Actions YAML |
 | **What** | GitHub App token creation requests broad permissions or disables revocation |
 | **Risk** | Compromised jobs can retain powerful repository access |
+
+Each step is reported on its own `skip-token-revoke` or `owner` input, or on
+its `uses:` line when permission inputs are missing.
 
 ---
 
@@ -3147,6 +3212,8 @@ so only this rule and SKY-D296 run on those files.
 | **What** | Release-like job restores mutable cache state before publishing artifacts |
 | **Risk** | Untrusted cache contents can influence release output |
 
+Each cache step is reported on its own `uses:` line.
+
 ---
 
 ### SKY-D309 · Broad Secret Environment Scope
@@ -3180,6 +3247,8 @@ so only this rule and SKY-D296 run on those files.
 | **What** | `actions/upload-artifact` omits `if-no-files-found: error` |
 | **Risk** | Missing build outputs may pass silently |
 
+Each upload step is reported on its own `uses:` line.
+
 ---
 
 ### SKY-D312 · JavaScript Install Scripts In CI
@@ -3204,6 +3273,12 @@ settings including `dangerouslyAllowAllBuilds`, pnpm 10's
 `onlyBuiltDependencies` and `onlyBuiltDependenciesFile`, and true
 `allowBuilds` entries such as those used in pnpm 11. It also recognizes
 `permissions` entries with `build: true` where supported.
+
+Skylos also checks `--ignore-scripts` and supported project and workflow
+settings that disable scripts. pnpm 11 reads `ignoreScripts` in
+`pnpm-workspace.yaml` and `PNPM_CONFIG_IGNORE_SCRIPTS` in the environment.
+Earlier pnpm versions can read the npm-style settings. Yarn also has
+its own `.yarnrc` and `.yarnrc.yml` settings.
 
 ---
 
@@ -3461,7 +3536,9 @@ backtracking matcher on generated inputs of growing length; nothing from the
 scanned project runs. A finding is reported only for measured growth, and
 `metadata.regex_attack` gives the input shape (`prefix`, `pump`, `suffix`)
 that shows it. A pattern that only looks nested, such as `(\d+\.)+\d+$`, is not
-reported, and neither is quadratic growth.
+reported, and neither is quadratic growth. The generated inputs also take each
+optional part and the later branches of an alternation, so overlap that only
+an optional part reaches is measured too.
 
 Rewrite repeated parts so they cannot match the same text, use a possessive
 repeat or atomic group (`(?>...)`), or limit the input length before matching.
@@ -3907,10 +3984,10 @@ manifests.
 
 **LOW · HTML.** Reports a `<script src>` or stylesheet `<link>` with no
 `integrity` attribute that loads one exact `x.y.z` version over `https` from a
-public package CDN whose published files never change: cdnjs, jsDelivr `/npm/`,
-unpkg, Google Hosted Libraries, code.jquery.com and BootstrapCDN. If the CDN or
-the package account is compromised, the altered file runs with full access to
-the page. Because the version is fixed, the hash never needs updating.
+supported public package CDN. Examples include cdnjs, jsDelivr `/npm/`,
+unpkg, Google Hosted Libraries, code.jquery.com, and BootstrapCDN. An
+integrity hash lets the browser check the downloaded file before using it.
+Update the hash when you change the referenced asset.
 
 ```html
 <!-- Flagged -->
@@ -4076,6 +4153,12 @@ API_KEY = os.environ["API_KEY"]
 ```
 
 **Detected providers:** AWS (`AKIA...`), Stripe (`sk_live_...`), GitHub (`ghp_...`, `gho_...`), GitLab (`glpat-...`), Slack (`xoxb-...`), Google, SendGrid, Twilio, OpenAI, Anthropic, and generic high-entropy strings near keywords like `password`, `secret`, `token`, `api_key`.
+
+The Slack provider check requires a leading digit after the bot, user, or
+session token prefix. It skips word-only names such as
+`xoxb-test-token-123`. The secrets scanner also filters repeated-character
+test filler and locale text under labels such as `password` in recognized
+JS/TS translation catalogs.
 
 ---
 
