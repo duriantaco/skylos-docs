@@ -7,7 +7,7 @@ description: "Complete reference for all Skylos static analysis rules — securi
 
 | Prefix | Category | Description |
 |--------|----------|-------------|
-| `SKY-D` | Security | Vulnerabilities that could be exploited |
+| `SKY-D` | Security | Vulnerabilities that could be exploited. Some older rules keep this prefix after moving to another category. |
 | `SKY-S` | Secrets | Hardcoded credentials and sensitive data |
 | `SKY-SC` | Smart Contracts | Blockchain and contract-specific security issues |
 | `SKY-G` | Go-Specific Security | Go-only vulnerabilities with no cross-language equivalent |
@@ -62,7 +62,7 @@ use the `SKY-A` prefix.
 | `SKY-D211` | SQL Injection | CRITICAL | Python, TS/JS, Java, Kotlin, Go, C#, PHP, Ruby, Rust | Tainted SQL in `execute`, template literals, `PreparedStatement`, `fmt.Sprintf` or C# command text. Rust covers executed queries in rusqlite, SQLx, mysql and mysql_async. |
 | `SKY-D212` | Command Injection | CRITICAL | Python, TS/JS, Java, Go, Rust, Ruby, Dart, C#, Shell | Tainted input to `os.system()`, `child_process.exec()`, `Runtime.exec`, `exec.Command`, Rust `Command::new`, explicit Ruby `Kernel.system`/`exec`/`spawn` or backticks, Dart `Process.*`, C# `Process.Start`, shell `eval`, `source`, or shell `-c` |
 | `SKY-D215` | Path Traversal | HIGH | Python, Java, Go, PHP, Rust, Dart, C#, Shell | Tainted input used in filesystem paths, file sinks, shell file commands, or redirection targets |
-| `SKY-D216` | SSRF | CRITICAL | Python, TS/JS, Go, Java, Kotlin, C#, PHP, Rust, Dart, Shell, Ruby | Tainted URL passed to HTTP clients, request builders, `curl`, or `wget`. In Rust, a request value can select the destination host. |
+| `SKY-D216` | SSRF | CRITICAL | Python, TS/JS, Go, Java, Kotlin, C#, PHP, Rust, Dart, Shell, Ruby | Tainted destination passed to an HTTP client or request builder. An unresolved TypeScript or JavaScript URL is a non-blocking review item. |
 | `SKY-D217` | SQL Injection (raw) | CRITICAL | Python | Tainted input in `sqlalchemy.text()`, `pandas.read_sql()`, Django `.raw()` |
 | `SKY-D218` | URL Scheme Audit | MEDIUM | Python | Dynamic urllib URL without a proven HTTP/HTTPS scheme restriction |
 | `SKY-D235` | Remote Command Execution Sink | HIGH | Python | User-controlled values flow into command execution sinks |
@@ -89,8 +89,8 @@ use the `SKY-A` prefix.
 |---------|------|----------|-----------|-------------|
 | `SKY-D226` | XSS | CRITICAL | Python, TypeScript/JavaScript, Go, Java | `mark_safe()`, `innerHTML`, `outerHTML`, `document.write()`, `dangerouslySetInnerHTML` |
 | `SKY-D227` | XSS (Template) | HIGH | Python | Template uses `\|safe` filter or disables autoescape |
-| `SKY-D228` | XSS (HTML Build) | HIGH | Python, TS/JS, Go, PHP, C#, Rust | HTML built with unescaped user input |
-| `SKY-D230` | Open Redirect | HIGH | Python, TS, Go, Java, C# | User-controlled URL in `redirect()` / `res.redirect()` / `http.Redirect` / `sendRedirect` / ASP.NET redirect sinks |
+| `SKY-D228` | XSS (HTML Build) | HIGH or MEDIUM review | Python, TS/JS, Go, PHP, C#, Rust | HTML built with unescaped user input. Python helpers using only unresolved bare parameters get a review item. |
+| `SKY-D230` | Open Redirect | HIGH | Python, TS/JS, Go, Java, C# | User-controlled redirect target. An unresolved TypeScript or JavaScript target is a non-blocking review item. |
 | `SKY-D231` | CORS Misconfiguration | HIGH | Python | Wildcard origins with credentials or open write routes, echoed `Origin` without an allowlist |
 | `SKY-D232` | JWT Vulnerabilities | CRITICAL | Python | `algorithms=['none']`, `verify=False`, weak secrets |
 | `SKY-D234` | Mass Assignment | HIGH | Python | Django `Meta.fields = '__all__'` exposes all model fields |
@@ -125,7 +125,6 @@ host validation when assessing a finding's impact.
 | `SKY-D245` | Dynamic `require()` | HIGH | `require()` with variable argument — code injection risk (CWE-94) |
 | `SKY-D246` | JWT Decode Without Verification | HIGH | JWT decoded without signature verification (CWE-347) |
 | `SKY-D247` | CORS Wildcard Origin | MEDIUM | `Access-Control-Allow-Origin: *` (CWE-942) |
-| `SKY-D248` | Hardcoded Internal URL | MEDIUM | `localhost` / `127.0.0.1` URLs in source code (CWE-798) |
 | `SKY-D250` | Insecure Randomness | MEDIUM | `Math.random()` for security-sensitive values (CWE-330) |
 | `SKY-D253` | Timing-Unsafe Comparison | MEDIUM | String comparison for secrets — vulnerable to timing attacks (CWE-208) |
 | `SKY-D270` | Sensitive Data in Storage | MEDIUM | Tokens/passwords in `localStorage` / `sessionStorage` (CWE-922) |
@@ -415,7 +414,7 @@ These rules scan `.github/workflows/*.yml`, `.github/workflows/*.yaml`,
 | `SKY-D309` | Broad Secret Environment Scope | HIGH | Secret is exposed at workflow or job `env` scope instead of the specific step |
 | `SKY-D310` | OIDC Build Script Exposure | HIGH | Job grants `id-token: write` while invoking repo-controlled build or release scripts |
 | `SKY-D311` | Lax Artifact Upload Policy | MEDIUM | `actions/upload-artifact` omits `if-no-files-found: error` |
-| `SKY-D312` | JavaScript Install Scripts In CI | HIGH | `npm`, `pnpm`, `yarn`, or `bun` install runs lifecycle scripts without `--ignore-scripts` |
+| `SKY-D312` | JavaScript Install Scripts In CI | MEDIUM or LOW review | Package-manager policy allows dependency scripts. An unresolved Bun default trust list is a non-blocking review item. |
 | `SKY-D313` | Missing Privileged Job Timeout | MEDIUM | Privileged or release-like job has no `timeout-minutes` |
 | `SKY-D350` | AI Agent On Untrusted Trigger Without Actor Gate | CRITICAL | An issue, comment or fork pull request reaches an AI agent step with secrets or a write token, and nothing checks the triggering account's access |
 | `SKY-D351` | AI Agent Write-Access Check Widened | CRITICAL | `allowed_non_write_users: "*"`, `allowed_bots: "*"` or `allow-users: "*"` lets any account past the action's own check |
@@ -586,12 +585,12 @@ Go rules that **do** have equivalents (SQL injection, command injection, etc.) a
 | Rule ID | Name | Severity | Description |
 |---------|------|----------|-------------|
 | `SKY-G203` | Defer in Loop | HIGH | `defer` inside `for`/`range` loop — resource leak risk |
-| `SKY-G206` | Unsafe Package | HIGH | Import of `unsafe` stdlib package |
+| `SKY-G206` | Unsafe Package | LOW | Calls to Go's `unsafe` package. Verified generated protobuf descriptor conversions stay visible for review and outside gate counts. |
 | `SKY-G209` | Weak RNG | MEDIUM | `math/rand` instead of `crypto/rand` |
 | `SKY-G221` | Insecure Cookie | MEDIUM | `http.Cookie` missing `HttpOnly` or `Secure` flags |
 | `SKY-G260` | Unclosed Resource | HIGH | `os.Open`/`sql.Open` without `defer .Close()` |
 | `SKY-G280` | Weak TLS Version | HIGH | TLS 1.0 or 1.1 configured |
-| `SKY-G290` | Decompression Without a Size Limit | MEDIUM | `io.Copy`/`io.CopyBuffer` reads a gzip, zlib, flate, bzip2 or lzw reader, or a zip entry, to the end |
+| `SKY-G290` | Decompression Without a Size Limit | MEDIUM | An unbounded `io.Copy` or `io.CopyBuffer` reads a gzip, zlib, flate, bzip2 or lzw reader, or a ZIP entry. Recognizes a size check on the same ZIP entry. |
 
 **Go remap table** — the Go binary outputs `SKY-G` IDs which are translated before reporting:
 
@@ -612,6 +611,7 @@ Go-specific rules scan `.go` files. Secrets and cross-language rules also scan t
 
 | Rule ID | Name | Severity | Languages | Default Threshold |
 |---------|------|----------|-----------|-------------------|
+| `SKY-D248` | Hard-coded localhost URL | LOW | TypeScript, JavaScript | Informational portability advice for loopback URLs in source code. Excluded from quality gate counts. |
 | `SKY-Q301` | Cyclomatic Complexity | MEDIUM | All | 10 |
 | `SKY-Q302` | Deep Nesting | MEDIUM | All | 3 levels (Python), 4 levels (TS) |
 | `SKY-Q305` | Duplicate Branch Logic | MEDIUM | Python, TS | Duplicate branch condition or semantically duplicate branch body |
@@ -752,7 +752,7 @@ Go-specific rules scan `.go` files. Secrets and cross-language rules also scan t
 | Rule ID | Name | Severity | Description |
 |---------|------|----------|-------------|
 | `SKY-U001` | Unused Function | LOW | Function defined but never called |
-| `SKY-U002` | Unused Import | LOW | Module imported but never used |
+| `SKY-U002` | Unused Import | LOW | An imported name has no known use. A direct import in a pytest test module stays uncertain when Skylos cannot resolve its fixture provider. |
 | `SKY-U003` | Unused Variable | LOW | Variable assigned but never read |
 | `SKY-U004` | Unused Class | LOW | Class defined but never instantiated or subclassed |
 | `SKY-U005` | Unused Dependency | MEDIUM | With `--quality`, a declared Python or npm dependency has no supported source, command or configuration use; unresolved consumers prevent absence claims |
@@ -1153,10 +1153,15 @@ The same applies to TypeScript and JavaScript: use `root + path.sep`, not
 
 | | |
 |---|---|
-| **Severity** | CRITICAL |
+| **Severity** | CRITICAL in the catalog. HIGH for proven TypeScript or JavaScript request flow and MEDIUM for unresolved destination review. |
 | **Languages** | Python, TypeScript/JavaScript, Go, Java, Kotlin, C#, PHP, Rust, Dart, Shell, Ruby |
 | **What** | Tainted URL passed to HTTP clients or request builders |
 | **Risk** | Access internal services, cloud metadata endpoints (169.254.169.254) |
+
+In TypeScript and JavaScript, a request value that can select an outbound
+destination counts toward security gate limits. If the pattern check finds a
+variable `fetch()` or axios destination and cannot trace an untrusted source
+to it, Skylos keeps a non-blocking review item in the report.
 
 For reqwest, Skylos checks whether request data can choose the host of a dispatched request. Building a request and dropping it, or inserting input only into the path of a fixed host, stays quiet.
 
@@ -2050,9 +2055,14 @@ el.textContent = userInput
 
 | | |
 |---|---|
-| **Severity** | HIGH |
+| **Severity** | HIGH for a traced request value. MEDIUM in Python when all inputs are unresolved helper parameters. |
 | **Languages** | Python, TypeScript/JavaScript, Go, PHP, C#, Rust |
 | **What** | HTML string built with unescaped user input |
+
+For Python, review applies when an undecorated helper without argument
+defaults inserts only unchanged parameter names and Skylos cannot trace an
+untrusted source into the HTML. The review stays in the report and outside
+gate counts.
 
 Rust checks unescaped request text inserted into HTML by supported formatting macros such as `format!` or `write!`. Writing the byte length of a string into HTML text stays quiet.
 
@@ -2094,9 +2104,13 @@ xpath.evaluate("//user[name=$name]", doc);
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | Python, TypeScript, Go, Java |
+| **Languages** | Python, TypeScript/JavaScript, Go, Java, C# |
 | **What** | User-controlled URL passed to redirect |
 | **Risk** | Phishing — attacker redirects users to malicious sites via your domain |
+
+In TypeScript and JavaScript, a proven untrusted redirect target counts
+toward security gate limits. A variable redirect target with unresolved
+provenance stays in the report as a non-blocking review item.
 
 ```python
 # Bad (Python)
@@ -3172,10 +3186,24 @@ so only this rule and SKY-D296 run on those files.
 
 | | |
 |---|---|
-| **Severity** | HIGH |
+| **Severity** | MEDIUM when dependency scripts are allowed. LOW for unresolved Bun policy. |
 | **Languages** | GitHub Actions YAML |
-| **What** | JavaScript package install runs lifecycle scripts in CI |
+| **What** | The package manager can run dependency lifecycle scripts during an install |
 | **Risk** | Dependency install can execute unreviewed code |
+
+For Bun, Skylos checks the project's `trustedDependencies` and the
+`install.ignoreScripts` setting in `bunfig.toml`. If the project has
+dependencies and omits its trust list, Skylos cannot establish which of
+Bun's built-in approvals apply. That case stays visible as a LOW review
+item outside gate counts.
+
+For pnpm, Skylos uses the version from an earlier `pnpm/action-setup` step
+or from the project's `packageManager` field. A known pnpm 10 or newer
+install blocks dependency scripts by default. Skylos checks for approval
+settings including `dangerouslyAllowAllBuilds`, pnpm 10's
+`onlyBuiltDependencies` and `onlyBuiltDependenciesFile`, and true
+`allowBuilds` entries such as those used in pnpm 11. It also recognizes
+`permissions` entries with `build: true` where supported.
 
 ---
 
@@ -4106,10 +4134,15 @@ for _, f := range files {
 
 | | |
 |---|---|
-| **Severity** | HIGH |
+| **Severity** | LOW |
 | **Languages** | Go |
-| **What** | Import of the `unsafe` stdlib package |
+| **What** | A call into Go's `unsafe` standard library package |
 | **Risk** | Bypasses Go's type safety and memory safety guarantees |
+
+A verified conversion of a constant descriptor by generated
+`protoc-gen-go` code stays visible as a non-blocking review item. Skylos
+checks the generated file marker and the descriptor conversion passed to the
+protobuf runtime. Other `unsafe` calls keep their normal gate behavior.
 
 ```go
 // Bad
@@ -4206,8 +4239,12 @@ gz, _ := gzip.NewReader(body)
 io.Copy(out, io.LimitReader(gz, maxSize))
 ```
 
-Not reported for a limited reader, `io.CopyN`, `io.Discard`, embedded or literal
-compressed data, or test files.
+The check skips reads bounded on the decompressed side, including
+`io.LimitReader` and `io.CopyN`, and copies to `io.Discard` or a hash.
+Embedded or literal compressed data and test files stay outside the check.
+For a ZIP entry, an early return when that same entry's
+`UncompressedSize64` exceeds a constant limit also clears the warning.
+Limiting the compressed input does not bound the decompressed output.
 
 ---
 
@@ -4335,6 +4372,22 @@ type always wins over an inferred value or default.
 Skylos does not guess when it cannot tell which local value an export uses. It
 also skips nested uses such as `Promise<any>`, private or protected members,
 non-built-in `Record` types, generated files, and malformed syntax.
+
+---
+
+### SKY-D248 · Hard-coded localhost URL
+
+| | |
+|---|---|
+| **Severity** | LOW |
+| **Languages** | TypeScript, JavaScript |
+| **What** | A hard-coded loopback URL may point a production build at the user's own machine |
+| **Scan** | `skylos . --quality` |
+
+Skylos shows this portability advice in quality reports under its existing
+rule ID. It stays outside security and quality gate counts. Known test
+files, development server proxy settings, and recognized environment
+fallbacks stay quiet.
 
 ---
 

@@ -62,6 +62,12 @@ flowchart TB
 | **Unused variables** | `result = compute()` but `result` never read | Assigned but never referenced |
 | **Unused parameters** | `def fn(a, b): return a` | Parameter `b` never used in body |
 
+Pytest can collect fixtures imported into a test module even when Python
+code never reads the imported name. Skylos checks the provider when it can
+resolve it. If a direct `from … import` in a pytest test module has an
+unresolved fixture provider, Skylos records uncertainty and leaves the
+import out of the unused-import findings.
+
 ---
 
 ## The Confidence System
