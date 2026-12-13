@@ -113,7 +113,7 @@ important first.
 `skylos graph relevant FILE...` answers "what else should I read before I
 change these files?": the code elsewhere in the repository that matters most
 to them, most important first, cut to a token budget (`--budget`, default
-2,000) so it fits in an agent's context. It follows the code the files use and
+2,000). Skylos limits the budget to 100–20,000 tokens. It follows the code the files use and
 the code that uses them, up to three steps away, and says which for each item.
 
 ## Other languages (first pass)
@@ -216,13 +216,15 @@ proof" and never replace the verdict above.
 
 ## For coding agents
 
-Every command takes `--format json`:
+Use `--format json` for the graph overview, `find`, `show`, `impact`, `areas`,
+`relevant`, `changes` and `pending`. The `report` command already writes JSON.
+It rejects `--format`, as do `open`, `describe` and `import`.
 
 | Command | Answers |
 |---|---|
 | `skylos graph --format json` | Overview, entry points, and the change verdicts |
 | `skylos graph find NAME` | Functions and classes matching a name |
-| `skylos graph show NAME` | Description, signature, callers, callees, tests, expected outputs, change verdict; `--code` adds the source |
+| `skylos graph show NAME` | Description, signature, callers, callees, tests, expected outputs, change verdict. JSON includes source. Add `--code` for source in the text view |
 | `skylos graph impact NAME` | Every caller up to `--depth` calls away, the tests that reach it, and possible callers matched by name |
 | `skylos graph areas [ID]` | The areas of the codebase, or one area's members and linked areas |
 | `skylos graph relevant FILE...` | The code that matters most to these files, within `--budget` tokens |

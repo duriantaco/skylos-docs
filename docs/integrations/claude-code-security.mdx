@@ -74,6 +74,9 @@ skylos ingest claude-security --input results.json --token sk-xxx
 skylos ingest claude-security --input results.json --cross-reference skylos-results.json
 ```
 
+With `--json` the command prints the normalized result along with status
+messages on stdout. The entire stream cannot be parsed as a single JSON document.
+
 Without `--token`, the command uses `SKYLOS_TOKEN` or your saved login.
 
 ## Dashboard

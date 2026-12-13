@@ -56,7 +56,7 @@ systemd edge service hardening.
 
 ### Frameworks
 
-Skylos includes specific heuristics to support "magic" patterns in these frameworks [cite: 478-480]:
+Skylos recognizes implicit calls in the following frameworks.
 
 * **Web:** Django, Flask, FastAPI, Starlette, Pydantic, Spring (Boot/MVC), Next.js, React, and Flutter.
 * **Async:** Uvicorn, Celery.
@@ -68,7 +68,7 @@ Skylos operates on a **Local-First** model.
 
 * **No SaaS Account:** You do not need to create a Skylos account to run the scanner.
 * **Package Lookups:** Dependency checks look up package names online: OSV.dev for known CVEs, and PyPI or npm for packages that don't exist.
-* **Data Residency:** All scan results and usage telemetry (`.skylos_usage.json`) are stored on your local disk.
-* **AI Privacy:** When using `--fix` or `--audit`, code snippets are sent to your configured LLM provider (OpenAI or Anthropic) via their respective APIs. No code is stored by Skylos.
+* **Local results** stay on your machine unless you enable an upload, for example with `--upload`.
+* **Model access** depends on the command. `skylos agent audit` and `skylos agent remediate` can send source snippets to the model provider you select. On a regular scan, `skylos . --llm` formats the report as Markdown without calling a model.
 
 ---

@@ -32,7 +32,7 @@ skylos . -a --upload --code-health-base "$BASE_SHA" --duplication
 - **Same-language matching:** Files are compared only within the same language family (for example, `.ts`, `.tsx`, `.js`, and `.jsx` together).
 - **Refactor-aware new-code checks:** Moving code that already existed on the base commit does not fail the new-code duplication gate unless the edit creates a new duplicate block. Disable with `--no-refactor-aware-duplication` or `refactor_aware = false`.
 - **Small-diff floor (`min_new_lines`, default `20`):** Tiny diffs under 20 new lines report duplication without failing the new-code gate.
-- **Exit codes:** Exits `1` when duplication exceeds your limit (compared before rounding) and `2` if in-scope files could not be read or analysis hit a safety limit.
+- With **`--gate` or `--strict`**, Skylos exits `1` if duplication exceeds the limit before rounding. A report-only scan can exit `0` with `duplication.status` set to `fail`. Unreadable in-scope files or analysis limits give exit `2`.
 
 ## Configuration
 

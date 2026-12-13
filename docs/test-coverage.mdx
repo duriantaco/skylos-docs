@@ -55,7 +55,7 @@ New or changed lines are still counted normally, and both the evaluated and raw 
 ## Small-diff floor and exit codes
 
 - **Small-diff floor (`min_new_lines`, default `20`):** Tiny edits with fewer than 20 new executable lines report coverage without failing the new-code gate. Set `min_new_lines = 0` to check every line.
-- **Exit `1`:** Coverage fell below your threshold. Skylos prints the uncovered files and line numbers. Ratios are compared before rounding.
+- With **`--gate` or `--strict`**, Skylos exits `1` if coverage falls below your threshold. A report-only scan can exit `0` with `test_coverage.status` set to `fail`. Skylos prints the uncovered files and line numbers. Ratios are compared before rounding.
 - **Exit `2`:** A required report is missing, unreadable, malformed, or lacks coverage data for changed source files.
 
 ## Configuration

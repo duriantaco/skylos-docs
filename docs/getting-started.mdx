@@ -162,16 +162,19 @@ skylos . -a
 
 ## Optional: Initialize Project Config
 
-You do not need config for a first scan. Initialize Skylos when you want
-repository-owned thresholds, excludes, or gate policy.
+The first scan needs no configuration. For custom thresholds, exclusions or
+gate settings, check `pyproject.toml` first. **Running `skylos init` replaces
+existing Skylos settings without asking.** Edit an existing configuration
+directly to preserve your changes.
 
-1. Navigate to your project folder.
-2. Run the initialization command:
+For a new configuration, run this in your project folder.
+
 ```bash
 skylos init
 ```
 
-This will create (or append to) a `pyproject.toml` file with default settings:
+The starter settings in `pyproject.toml` include the following defaults.
+
 ```toml
 [tool.skylos]
 complexity = 10

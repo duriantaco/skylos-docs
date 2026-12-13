@@ -59,15 +59,16 @@ skylos debt . --changed
 skylos debt . --changed --json
 ```
 
-`--changed` is a **view/filter mode**, not a different scoring model.
+When Git reports changes, `--changed` filters the hotspot list to changed files,
+including `.js` and `.jsx` files. The score still covers the whole project.
 
-When you use it:
+If there are no changed files, Skylos prints `No changed files found.` and
+exits `0` before computing a score or evaluating `--min-score`. This also
+happens with `--json`. To enforce a project minimum in CI, omit `--changed`.
 
-- the visible hotspot list is limited to git-changed files
-- the repo debt score stays **project-scoped**
-- changed files in `.js` and `.jsx` are included in changed-file discovery
-
-This lets you review active work without pretending the whole repo suddenly has less debt.
+```bash
+skylos debt . --min-score 80 --json
+```
 
 ## Baselines
 
@@ -86,6 +87,13 @@ skylos debt . --show-history
 
 # Show only the latest saved history entries
 skylos debt . --show-history --history-limit 5
+```
+
+When saving a baseline or appending history, Skylos prints a status line
+alongside the JSON. Use `--output` to keep the report separate for scripts.
+
+```bash
+skylos debt . --save-baseline --json --output debt.json
 ```
 
 Baseline status is reported per hotspot as one of:

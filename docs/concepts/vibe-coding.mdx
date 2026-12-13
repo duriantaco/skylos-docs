@@ -228,22 +228,22 @@ skylos . --danger
 ```
 
 ```
-SKY-D210 CRITICAL: SQL injection in api/users.py:45
+SKY-D211 CRITICAL: SQL injection in api/users.py:45
 SKY-D212 CRITICAL: Command injection in utils/shell.py:12
 ```
 
 ### 3. Complexity Alerts
 
-Flag AI's over-engineering:
+Run the quality checks after the agent edits a function.
 
 ```bash
 skylos . --quality
 ```
 
-```
-SKY-Q301: Function 'sum_numbers' has complexity 6 (threshold: 10)
-SKY-Q304: Function 'parse_config' has 5 parameters (threshold: 5)
-```
+For example, a Python function with a complexity of 11 exceeds the default
+limit of 10 (`SKY-Q301`). A function with six required positional arguments
+exceeds the default limit of five (`SKY-C303`). See [Code Quality](/code-quality)
+for examples and thresholds.
 
 ### 4. AI Defect Checks
 
@@ -261,30 +261,56 @@ SKY-A101: Test assertion weakened in this diff
 
 ### 5. Quality Gate
 
-Prevent AI debt from shipping:
+To give a coding agent the same feedback before each commit, before each
+push and in CI, run the same gate in all three places.
 
 ```bash
-skylos . --danger --quality --ai-defects --gate
+skylos . --all --gate --strict --llm
 ```
 
-**Block PRs** that introduce vulnerabilities or dead code.
+`--all` enables the main analyzers. The default gate has no dead-code count
+limit. With `--gate --strict`, an unused import fails the check. `--llm` writes a Markdown report
+for the agent without calling a model. The report goes to stdout and the
+gate verdict goes to stderr.
 
----
+For example, if Skylos flags an unused import, have the agent check the
+reported line, remove the import if it is unnecessary and run the command
+again. Keep changes to the gate settings, hooks and CI workflow under
+human review. Enforce those permissions in your agent and repository settings.
+The scan flags alone cannot restrict what an agent edits.
 
 ### Best Practices
 
-
   <details>
-<summary>1. Run Skylos before committing</summary>
+<summary>1. Check commits and pushes with pre-commit</summary>
+
+    Install `skylos` and `pre-commit` in the environment that runs Git.
+    Add this local hook to `.pre-commit-config.yaml`. If you already have
+    a `repos` list, append the `repo: local` entry to it.
+
+    ```yaml
+    repos:
+      - repo: local
+        hooks:
+          - id: skylos
+            name: Skylos quality gate
+            entry: skylos . --all --gate --strict --llm
+            language: system
+            pass_filenames: false
+            always_run: true
+            stages: [pre-commit, pre-push]
+    ```
+
+    Install both Git hooks in each checkout.
 
     ```bash
-    # Pre-commit hook
-    skylos . --danger --quality --ai-defects || exit 1
+    pre-commit install --hook-type pre-commit --hook-type pre-push
     ```
-    
-    Catches AI-introduced issues immediately.
+
+    This scans the project, so existing findings can block the hook.
+    For a narrower scope, see [Quality Gate](/quality-gate).
   </details>
-  
+
   <details>
 <summary>2. Delete AI's unused suggestions</summary>
 
@@ -321,10 +347,10 @@ skylos . --danger --quality --ai-defects --gate
   <details>
 <summary>5. Set up CI gates</summary>
 
-    Don't let AI debt accumulate:
-    
+    After checkout and installation, run the same command as a required CI step.
+
     ```yaml
-    - run: skylos . --danger --quality --ai-defects --gate
+    - run: skylos . --all --gate --strict --llm
     ```
   </details>
 

@@ -601,10 +601,10 @@ skylos agent install-hooks --codex    # Codex (.codex/hooks.json)
 skylos agent install-hooks --cursor   # Cursor (.cursor/hooks.json)
 ```
 
-### Type Checking At Agent Stop (Unreleased)
+### Type Checking At Agent Stop
 
-The unreleased source implementation can include the repository's installed
-compiler in Done receipts used by agent stop hooks:
+To include the repository's installed compiler in Done receipts for agent stop
+hooks, configure the type check in `pyproject.toml`.
 
 ```toml
 [tool.skylos.done]
