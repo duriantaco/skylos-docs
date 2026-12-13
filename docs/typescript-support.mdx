@@ -349,6 +349,11 @@ Skylos discovers TypeScript and JavaScript workspaces from:
 
 Declared workspace packages are used for package-name import resolution. Skylos also resolves `tsconfig` `baseUrl`/`paths`, `extends`, package self-imports, package `exports`, package `imports`, `main`, `module`, and common source entrypoints such as `src/index.ts`, `src/index.tsx`, `index.js`, and `index.jsx`.
 
+Import aliases such as `@/lib/util` are also read from `jsconfig.json`, from
+referenced `tsconfig` files, and from the `alias` settings of Vite and other
+bundlers. Imports inside `.vue` files count, so code that only a component uses is
+not reported as unused.
+
 Workspace inventory is included in scan metadata so cloud uploads and JSON consumers can tell which packages were discovered, which files declared them, and whether undeclared package folders were found.
 
 ## Limitations

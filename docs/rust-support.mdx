@@ -42,6 +42,11 @@ The following checks are on the development branch. An older installed release m
 - Exposed `secrecy::SecretString` values in logs and password writes, weak ciphers and hashes in supported crypto APIs, and fixed symmetric keys.
 - Decoded request text in plain log messages, unescaped request fragments used in regexes, and selected unbounded allocation or JSON input paths.
 
+Request data is followed into functions, methods and fields of other files in the
+crate. A value stays quiet after the program limits it, for example by matching it
+against fixed text or parsing it as a number. Request data after a fixed host in a
+URL is not reported as SSRF, because it cannot change the destination.
+
 ### Reading a Rust finding
 
 For a SQL injection finding (`SKY-D211`), start at the reported database call. Check whether a request value can change the SQL text that actually runs. With SQLx, creating a query and dropping its future leaves it unexecuted. For a PostgreSQL lookup, keep the SQL fixed and bind the request value:

@@ -12,7 +12,7 @@ security checks.
 |:---|:---|
 | Extensions | `.php` |
 | Dead code | Classes, interfaces, traits, enums, functions, methods, constants, properties, imports, and includes |
-| Security | Selected user-input to filesystem/include sinks and unsafe deserialization |
+| Security | Request data in SQL, commands, paths, includes, URLs, redirects and HTML; unsafe deserialization, XXE and `extract()` of a request |
 | Quality | No dedicated PHP quality rules yet |
 
 ## Dead Code Detection
@@ -27,6 +27,9 @@ runtime entrypoints:
 - `setUp`, `tearDown`, `setUpBeforeClass`, and `tearDownAfterClass`
 - `test*` methods in PHPUnit-style test files or classes extending `TestCase`
 
+Laravel event listeners stay in use when event discovery finds them, also in
+folders given to `withEvents(discover: [...])`.
+
 ## Security Scope
 
 PHP security checks track request-controlled values from superglobals such as
@@ -36,6 +39,27 @@ selected sinks:
 - `unserialize()`
 - file APIs such as `file_get_contents`, `file_put_contents`, `fopen`, `readfile`, `unlink`, `copy`, and `rename`
 - `include`, `include_once`, `require`, and `require_once`
+- SQL through mysqli, PDO, `$wpdb`, Laravel and Doctrine
+- `exec()`, `system()`, backticks and Laravel `Process::run()` with a string
+- redirects through `header("Location: ...")`, `redirect()` and `wp_redirect()`
+- uploads stored under the client's own file name with `move_uploaded_file()`
+
+Laravel, Symfony, PSR-7, CodeIgniter and Drupal request objects count as request
+data too.
+
+For SQL, paths, URLs and includes, Skylos follows request data into other
+functions, methods and files, up to four calls deep. It does so only when the
+called code is certain, for example through a typed parameter or `new`.
+
+Allow lists, numeric casts, `enum::tryFrom()` and a `realpath()` check against a
+fixed folder make a value safe:
+
+```php
+if (!in_array($sort, ['name', 'age'], true)) {
+    exit;
+}
+$pdo->query("SELECT * FROM users ORDER BY $sort"); // not reported
+```
 
 ```bash
 skylos . --danger

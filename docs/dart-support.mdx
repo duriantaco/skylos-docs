@@ -28,12 +28,18 @@ Flutter and test entrypoints as runtime-managed code:
 
 ## Security Scope
 
-Dart security checks track tainted names and common untrusted sources into
-selected sinks:
+Dart security checks follow request data into selected sinks. Request data means a
+shelf `Request` or a `dart:io` `HttpRequest`: its address, headers, cookies and
+body, and values matched by a shelf_router route.
 
 - `Process.run`, `Process.runSync`, `Process.start`, and `Process.startDetached`
 - `http.*`, `Dio().*`, and `HttpClient().*` request calls
 - `File`, `Directory`, `rootBundle.loadString`, and `FileImage`
+
+Arguments of a fixed program without a shell are safe. A path is safe after
+`p.basename` or `p.isWithin`, and a URL is safe behind a fixed host. A value also
+stays quiet after a check such as `isAllowed(path)`, even when the code of that
+check is in another file.
 
 ```bash
 skylos . --danger

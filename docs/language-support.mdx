@@ -15,10 +15,10 @@ get dead-code, security and
 quality checks; PHP and Dart get dead-code and security checks; Rust gets
 command-injection and path-traversal checks and experimental dead code. Go
 dead-code and security checks need the native `skylos-go` engine. C# support
-is partial, Kotlin dead code covers only private declarations and imports, C++
+is partial, Kotlin dead code covers private and internal declarations and imports, C++
 is limited to unused file-local functions, and Shell gets security checks only.
 Ruby adds bounded private-method liveness, literal Rails controller callbacks
-and explicit Kernel command checks. Swift adds syntax-aware private-code
+and request-data checks for Rails and Sinatra. Swift adds syntax-aware private-code
 reachability and secret scanning. Skylos also checks CI/CD, deployment config
 and two Terraform/AWS declaration policies.
 
@@ -30,13 +30,13 @@ and two Terraform/AWS declaration policies.
 | [TypeScript / JavaScript](/typescript-support) | `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` | Yes | Yes | Yes | Supported | Tree-sitter parsing, package graph reachability, framework conventions such as React and Next.js |
 | [Java](/java-support) | `.java` | Yes | Yes | Yes | Supported | Tree-sitter parsing, structured security-flow analysis, conservative static-member proof |
 | [Go](/go-support) | `.go` | Yes¹ | Partial¹ | Partial | Supported | Native engine status remains separate from deterministic workspace API proof |
-| [PHP](/php-support) | `.php` | Yes | Yes | No | Unsupported | PHP parser coverage, type and docblock references, Laravel and Drupal conventions (including `.module`/`.install`/`.inc`/`.theme` files); security follows request data (superglobals, Laravel/Symfony/PSR-7/CodeIgniter requests, Drupal Form API) within one function or file into `exec`/`system`/backticks, `eval`/`include`, `echo`/`print`/`<?= ?>` and Blade `{!! !!}` XSS by HTML context, SQL (mysqli, PDO, `$wpdb`, Laravel `DB::raw`/`whereRaw`, Doctrine DBAL), SSRF, `unserialize`, file paths, Drupal `Markup::create()` and inline Twig; not across functions or files, and not Twig templates |
+| [PHP](/php-support) | `.php` | Yes | Yes | No | Unsupported | PHP parser coverage, type and docblock references, Laravel and Drupal conventions (including `.module`/`.install`/`.inc`/`.theme` files); security follows request data (superglobals, Laravel/Symfony/PSR-7/CodeIgniter requests, Drupal Form API) into `exec`/`system`/backticks, `eval`/`include`, `echo`/`print`/`<?= ?>` and Blade `{!! !!}` XSS by HTML context, SQL (mysqli, PDO, `$wpdb`, Laravel `DB::raw`/`whereRaw`, Doctrine DBAL), SSRF, `unserialize`, file paths, Drupal `Markup::create()` and inline Twig. SQL, paths, URLs and includes are followed into other functions and files. Twig templates are not covered |
 | [Rust](/rust-support) | `.rs` | Experimental⁴ | Partial | Partial | Unsupported | Rust parser coverage; selected request-flow, TLS, cookie and credential checks; unreachable statements and duplicate branch bodies |
-| [Ruby](#ruby) | `.rb` | Partial | Partial | No | Unsupported | Tree-sitter parsing; private helpers, exact owner calls and literal Rails controller callbacks; explicit `Kernel.system`/`exec`/`spawn` command checks; see [Ruby](#ruby) for limits |
+| [Ruby](#ruby) | `.rb` | Partial | Partial | No | Unsupported | Tree-sitter parsing; private helpers, exact owner calls and literal Rails controller callbacks; Rails and Sinatra request data in SQL, commands, URLs, redirects, HTML, `Marshal.load` and class lookups; see [Ruby](#ruby) for limits |
 | [Dart](/dart-support) | `.dart` | Yes³ | Partial³ | No | Unsupported | Dart parser coverage; security covers command injection, path traversal and SSRF |
 | [C#](/csharp-support) | `.cs` | Partial | Partial | Partial | Unsupported | C# symbols, direct-block unreachable code, ASP.NET-aware security (request sources, receiver-typed sinks, unsafe deserialization, XSS), and NuGet inventory (`.csproj` pins and `packages.lock.json`) |
 | [C++](#c-unused-functions) | `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx` | Partial | No | No | Unsupported | Conservative unused file-local functions in `.cpp`, `.cc`, `.cxx`; C++ headers are parsed for references |
-| [Kotlin](/kotlin-support) | `.kt`, `.kts` | Partial² | Partial² | No | Unsupported | Lexical symbol extraction; reports only private declarations and imports; Spring, Ktor, servlet and Android WebView security checks |
+| [Kotlin](/kotlin-support) | `.kt`, `.kts` | Partial² | Partial² | No | Unsupported | Lexical symbol extraction; reports only private and internal declarations and imports; Spring, Ktor, servlet and Android WebView security checks |
 | [Swift](#swift) | `.swift` | Partial | No | No | Unsupported | `private`/`fileprivate` declaration reachability, owner and lexical bindings, callbacks and call cycles; runtime and unknown compiler contexts retain conservative handling |
 | [Shell](/shell-support) | `.sh`, `.bash`, `.zsh`, `.ksh`, `.bats` | No | Partial | No | Unsupported | Shell-script security checks for command injection, SSRF, and path traversal |
 | [PostgreSQL](#postgresql) | `.sql` | Unused CTE chains and unreachable CASE arms | Grants, login roles and routine search paths | Query logic and migration DDL | Unsupported | Install `skylos[postgres]` and establish the dialect for the SQL directory. |
@@ -48,8 +48,8 @@ Elsewhere, `skylos doctor` prints the command that builds it. Without it only
 Go quality checks run and the Go files are reported as not analysed; see
 [Go Engine](#go-engine) below.
 
-² Kotlin dead code reports only `private` types and functions and unused
-imports; every non-private declaration is treated as used. Any use in code
+² Kotlin dead code reports only `private` and `internal` declarations and unused
+imports; every public declaration is treated as used. Any use in code
 counts: type positions, `::foo`, trailing-lambda and infix calls, string
 templates and KDoc links; operator-convention imports (`getValue`, `plus`,
 `component1`) are never reported. Kotlin security is lexical (no Kotlin
@@ -142,18 +142,44 @@ limited to that file. See
 |:---|:---|
 | Python | Deep dead-code analysis with framework awareness, runtime trace support, security rules, secrets, quality, technical debt, repository policy, and AI repair workflows |
 | TypeScript / JavaScript | Dead-code and package graph analysis, React/Next.js awareness, client-side secret exposure, browser/server security sinks, quality rules, and monorepo inventory |
-| Java | Parser-backed dead-code detection, structured security-flow analysis through local request-data helpers, weak crypto detection, and method quality metrics |
+| Java | Parser-backed dead-code detection, structured security-flow analysis into other methods and classes of the project, weak crypto detection, and method quality metrics |
 | Go | Module-aware scanning through the native `skylos-go` engine, Go-specific security rules, unified cross-language security IDs, and selected function quality checks |
-| PHP | Dead-code detection for PHP symbols with Laravel and Drupal conventions, plus request-data security checks within one function or file |
+| PHP | Dead-code detection for PHP symbols with Laravel and Drupal conventions, plus request-data security checks that follow SQL, paths, URLs and includes into other files |
 | Rust | Experimental dead-code coverage; security checks for selected web, database, crypto and filesystem APIs; direct unreachable statements and duplicate branch bodies |
-| Ruby | Bounded private-method liveness, literal Rails controller callbacks, and explicit Kernel command checks |
+| Ruby | Bounded private-method liveness, literal Rails controller callbacks, and request-data checks for Rails controllers and Sinatra routes |
 | Dart | Dead-code coverage for Dart and Flutter-style projects plus command injection, path traversal and SSRF checks |
 | C# | Conservative dead-code coverage for C# types and methods, direct-block unreachable code, ASP.NET-aware security checks, and NuGet inventory |
 | C++ | Conservative unused file-local free functions only |
-| Kotlin | Private declarations and unused imports for dead code, lexical Spring, Ktor, servlet and Android WebView security checks, and shared secret scanning |
+| Kotlin | Private and internal declarations and unused imports for dead code, lexical Spring, Ktor, servlet and Android WebView security checks, and shared secret scanning |
 | Swift | Syntax-aware `private`/`fileprivate` reachability and secret scanning; no security-flow or quality checks |
 | Shell | Static security checks for CI/deploy/release scripts, focused on command injection, SSRF, and path traversal |
 | PostgreSQL | Unused CTE chains, unreachable CASE arms, NULL filters, conditional counts, migration DDL, privileged routines and role grants |
+
+## Request Data Across Files
+
+With `--danger`, Skylos follows request data out of a route or controller and
+into the code it calls. If `UsersController` passes a search term to
+`User.search`, and that method puts it into SQL, you get a finding.
+
+| Language | Followed into other files for |
+|:---|:---|
+| Python | SQL, commands, paths, URLs and HTML, through functions, classes and service objects |
+| TypeScript / JavaScript | SQL, commands, paths and URLs, through imported functions and methods |
+| Java | SQL, commands, paths and URLs, up to four calls deep |
+| Kotlin | SQL, commands, paths and URLs |
+| C# | SQL, commands, paths and URLs, up to three files deep, including services behind an interface |
+| PHP | SQL, paths, URLs and includes, up to four calls deep |
+| Ruby | Every Ruby request-data rule, through helpers, objects, models, concerns and `before_action` methods |
+| Rust | SQL, commands, paths and URLs, through functions, methods and fields |
+
+The finding points at the dangerous line, or at the call that passes the data
+to it. When the called code cannot be identified with certainty, Skylos stops
+following and stays quiet. A quiet scan is therefore not proof that the flow is
+safe. Go follows calls inside a package. Dart and Shell checks stay inside one
+function or file.
+
+A value stops counting as request data once the code has limited it. See
+[values Skylos accepts as checked](/security-analysis#values-skylos-accepts-as-checked).
 
 ## Language Notes
 
@@ -172,8 +198,9 @@ control-flow analysis.
 
 Security (`--danger`) treats ASP.NET request data as input: controller action,
 Razor Page handler, minimal API and `[From*]` parameters and `Request.*`, not
-constructor or plain service parameters, and follows it into same-file helper
-methods. It reports SQL injection (ADO.NET, EF raw SQL, Dapper), command
+constructor or plain service parameters. SQL, command, path and URL text is also
+followed into methods of other files, up to three files deep, including services
+behind an interface. It reports SQL injection (ADO.NET, EF raw SQL, Dapper), command
 injection, path traversal, SSRF (`HttpClient`, `WebClient`, `WebRequest`,
 RestSharp), open redirect (not `LocalRedirect` or a `Url.IsLocalUrl` guard),
 unsafe deserialization (`BinaryFormatter` family, Json.NET `TypeNameHandling`,
@@ -181,8 +208,8 @@ unsafe deserialization (`BinaryFormatter` family, Json.NET `TypeNameHandling`,
 and HTML responses, each with a CWE. Methods that share a sink's name (a
 repository's `GetAsync`) count only on the right receiver type. Generic secret
 scanning covers `.cs` files when `--secrets` or `-a` is enabled.
-`.cshtml`/`.razor` markup, flow across files and interpolated raw-string
-expressions are not yet followed by C# taint analysis.
+`.cshtml`/`.razor` markup and interpolated raw-string expressions are not yet
+followed by C# taint analysis.
 
 SCA inventories direct NuGet `PackageReference` entries in `.csproj` files.
 Only unconditional exact `Version` pins (`[version]`) without local
@@ -197,7 +224,8 @@ See [C# Support](/csharp-support).
 
 ### Java
 
-Java security analysis follows directly implemented request-data helpers in
+SQL, command, path and URL checks follow request data into the project methods
+that receive it, up to four calls deep. Java security analysis also follows directly implemented request-data helpers in
 same-package files or source files identified by exact imports or fully
 qualified names under a verified local source root. Helper reads are bounded
 and reject symlinks; no Java code or build scripts are executed. This is not
@@ -238,8 +266,8 @@ traversal (SKY-D215), SSRF through `URL`, OkHttp, Ktor `HttpClient`,
 RestTemplate and WebClient (SKY-D216), open redirect (SKY-D230), servlet and
 Ktor HTML responses (SKY-D226), `ObjectInputStream` and `XMLDecoder`
 (SKY-D204, SKY-D233), XXE (SKY-D236), SpEL/JNDI (SKY-D237), and Android
-WebView JavaScript bridges (SKY-D257) and file URL access (SKY-D258). Flow is
-tracked within one function or route lambda; helper calls are not followed.
+WebView JavaScript bridges (SKY-D257) and file URL access (SKY-D258). Request
+data is followed into other functions and files of the project.
 
 See [Kotlin Support](/kotlin-support).
 
@@ -256,15 +284,28 @@ C++ deadness. Ambiguous `.h` files and C files are not analyzed as C++.
 Ruby `.rb` analysis follows private helper calls with exact method owners and
 literal callbacks on direct Rails controller subclasses. Classes and public
 methods remain possible external API; dynamic dispatch keeps affected code
-uncertain. Generic text matches cannot prove Ruby method ownership. The first
-security rule covers explicit `Kernel.system`, `Kernel.exec`, `Kernel.spawn`
-and backtick interpolation with `ARGV`/`STDIN` data in a command string or
-shell payload. Literal commands and fixed `printf` with literal `%s` and
-separate data arguments have paired controls. Other executable argument
-semantics, visible overrides and unsupported selectors remain unresolved in
-`analysis_summary.ruby_security_coverage`. Rails SQL/request provenance,
-broader Ruby security rules, quality and local API verification are not
-supported yet.
+uncertain. Generic text matches cannot prove Ruby method ownership.
+
+Ruby security checks treat `params`, `request` and `cookies` in a Rails
+controller action or a Sinatra route as request data. Commands also count
+`ARGV` and `STDIN`. Skylos follows the data through helpers, objects, models,
+concerns and `before_action` methods of the project, and reports it in:
+
+| Rule | What is reported |
+|:---|:---|
+| `SKY-D211` | SQL text in Active Record calls such as `where` and `find_by_sql`, and in sqlite3, pg, mysql2 and Sequel clients |
+| `SKY-D212` | A command line for `system`, `exec`, `spawn`, backticks, `Open3` or `IO.popen`, or the program to run |
+| `SKY-D216` | The host of a `Net::HTTP`, `URI.open`, Faraday, HTTParty or similar request |
+| `SKY-D230` | The host of a redirect. `redirect_to` raises for other hosts since Rails 7, so it needs `allow_other_host: true` or older defaults |
+| `SKY-D226` | HTML marked `html_safe` or `raw` in `render html:` |
+| `SKY-D204` | `Marshal.load` |
+| `SKY-D206` | `YAML.unsafe_load` |
+| `SKY-D357` | A whole class name in `constantize` or `Object.const_get` |
+
+Bound SQL values, condition hashes, `sanitize_sql`, `Shellwords` escapes and
+separate command arguments are safe. Forms Skylos cannot read are listed in
+`analysis_summary.ruby_security_coverage`. ERB views, quality rules and local
+API verification are not supported yet.
 
 ### Swift
 
@@ -309,11 +350,9 @@ Existing directory conventions such as `scripts/` work with native Windows
 separators too; this does not add general discovery of commands in CI
 workflows.
 
-Vue single file components (`.vue`) are skipped by source analysis, including
-when passed explicitly. Skylos does not yet parse their `<script>` or
-`<script setup>` blocks; separate JavaScript, TypeScript and backend source
-files are still analyzed. Existing browser script and event references in
-templates are unaffected.
+Vue single file components (`.vue`) count as users of your code: an import in a
+`<script>` or `<script setup>` block keeps the imported file and function in
+use. The code inside the `.vue` files themselves is not checked yet.
 
 See [TypeScript / JavaScript Support](/typescript-support).
 

@@ -207,6 +207,27 @@ sequenceDiagram
 
 ---
 
+## Values Skylos Accepts As Checked
+
+Skylos follows request data into other functions and files. See
+[which languages and rules](/language-support#request-data-across-files).
+It stops when the code has limited what the value can be:
+
+| Check | Example |
+|-----------|------------------|
+| A fixed list, with an exit when it fails | `if sort not in {"name", "age"}: return` |
+| A number, date, UUID or enum | `int(value)`, `UUID.fromString(value)` |
+| A regular expression over the whole value | `^[a-z_]+$` |
+| A path that must stay in a folder | a resolved path compared with the folder, its `/` included |
+| A URL with a fixed host | `"https://api.example.com/users/" + id` |
+| A bound value or separate argument | `execute("... WHERE id = ?", (id,))` |
+
+The check must hold on every path to the dangerous call, and it counts only for the
+risk it removes. A name made of letters is fine in SQL, but it can still name a
+host in a URL. Testing that a value is not empty, or that a file exists, is not a
+check. If Skylos cannot read your own check, mark the line as shown in
+[Configuration](/configuration).
+
 ## Vulnerability Categories
 
 For Rust, run `skylos . --danger` from the crate or workspace root. The Rust checks follow request data into supported SQL, command, filesystem, HTML and HTTP calls. They also cover disabled TLS verification, exposed credentials and selected cryptographic APIs. The [Rust guide](/rust-support#reading-a-rust-finding) shows how to check a reported call and which paths the scanner follows.
@@ -221,10 +242,12 @@ Skylos detects SQL injection across multiple frameworks:
 
 | Framework | Dangerous Pattern | Rule ID |
 |-----------|------------------|---------|
-| Raw Python | `cursor.execute(f"...{user_input}...")` | SKY-D210 |
-| SQLAlchemy | `session.execute(text(f"...{user_input}..."))` | SKY-D217 |
+| Raw Python | `cursor.execute(f"...{user_input}...")` | SKY-D211 |
+| SQLAlchemy | `session.execute(text(f"...{user_input}..."))` | SKY-D211 |
 | Django ORM | `Model.objects.raw(f"...{user_input}...")` | SKY-D217 |
-| Pandas | `pd.read_sql(f"...{user_input}...", conn)` | SKY-D217 |
+| Pandas | `pd.read_sql(f"...{user_input}...", conn)` | SKY-D211 |
+| Rails | `User.where("name = '#{params[:name]}'")` | SKY-D211 |
+| PHP | `$pdo->query("... $_GET[name]")` | SKY-D211 |
 
 <details>
 <summary>See detection in action</summary>

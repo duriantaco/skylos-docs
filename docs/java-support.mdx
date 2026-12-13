@@ -11,7 +11,7 @@ and quality passes.
 | Area | Support |
 |:---|:---|
 | Extensions | `.java` |
-| Dead code | Classes, interfaces, enums, constructors, methods, and imports |
+| Dead code | Classes, interfaces, enums, constructors, methods, private fields, and imports |
 | Security | SQL injection, command injection, path traversal, SSRF, open redirect, unsafe deserialization, weak crypto, weak randomness, insecure cookies, and hardcoded secrets |
 | Quality | Cyclomatic complexity, nesting depth, method length, parameter count, and unreachable code |
 
@@ -22,10 +22,28 @@ calls, constructor calls, annotations, and common framework references. Public
 or framework-managed entrypoints are treated more conservatively than private
 helpers.
 
+- **Unused imports (`SKY-U002`).** An import is used when code names it, or when a
+  Javadoc reference such as `{@link List}` does. Wildcard imports are not judged.
+- **Unused private fields (`SKY-U003`).** A field is kept when it has an annotation,
+  when its name appears in a string, or when a serializer could read it.
+- **Unused public methods (`SKY-U001`).** Reported only after a scan of the whole
+  project, and only when outside code cannot call them: the class is not public, or
+  the build file builds an application. A library's public methods are never reported.
+
 ## Security Rules
 
 Java security checks include both direct dangerous-call patterns and structured
 flow analysis for request-controlled values reaching sensitive sinks.
+
+For SQL, commands, paths and URLs, Skylos follows request data into the methods
+that receive it, in the same class or in other files, up to four calls deep.
+
+A value is not reported after the code has limited it, for example with
+`Set.of("name", "age").contains(x)`, an enum, or `x.matches("[a-z_]+")` in SQL
+and paths. Replacing quotes (`x.replace("'", "''")`) does not count as a check.
+
+`new ProcessBuilder("ls", x)` starts no shell, so it is not a command injection.
+Request data that picks the program, or that a shell or interpreter runs, is.
 
 Examples of covered sinks include:
 
@@ -37,6 +55,9 @@ Examples of covered sinks include:
 - Java object deserialization
 - MD5, SHA1, insecure random, and weak security-token generation patterns
 - cookies missing security flags
+- signing and encryption keys written in the source
+- request data returned as HTML by a Spring or JAX-RS handler
+- certificate checks that accept every server
 
 ```bash
 skylos . --danger

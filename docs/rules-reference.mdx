@@ -45,13 +45,13 @@ use the `SKY-A` prefix.
 | `SKY-D201` | `eval()` | HIGH | Python, TS | Dynamic code execution via `eval()` |
 | `SKY-D202` | Dynamic Exec | HIGH | Python, TS | `exec()`, `new Function()`, `setTimeout`/`setInterval` with string |
 | `SKY-D203` | `os.system()` | CRITICAL | Python | OS command execution |
-| `SKY-D204` | Unsafe Deserialization | CRITICAL | Python, PHP | Untrusted deserialization via `pickle.load` or PHP `unserialize()` |
+| `SKY-D204` | Unsafe Deserialization | CRITICAL | Python, Java, Kotlin, PHP, Ruby | Untrusted deserialization via `pickle.load`, Java `ObjectInputStream`, PHP `unserialize()` or Ruby `Marshal.load` |
 | `SKY-D205` | `pickle.loads` | CRITICAL | Python | Untrusted deserialization via `pickle.loads` |
 | `SKY-D206` | Unsafe YAML Load | HIGH or MEDIUM | Python, Ruby | A Python YAML load without a proven data-only loader, or a Ruby YAML or Psych unsafe load with nonliteral input |
-| `SKY-D207` | Weak Hash: MD5 | MEDIUM | Python, TS, Go, Java, Rust | `hashlib.md5()`, `crypto.createHash('md5')`, `crypto/md5`, or a supported Rust MD5 API hashing exposed secret data |
-| `SKY-D208` | Weak Hash: SHA1 | MEDIUM | Python, TS, Go, Java, Rust | `hashlib.sha1()`, `crypto.createHash('sha1')`, `crypto/sha1`, or a supported Rust SHA-1 API hashing exposed secret data |
+| `SKY-D207` | Weak Hash: MD5 | MEDIUM | Python, TS, Go, Java, C#, Rust | `hashlib.md5()`, `crypto.createHash('md5')`, `crypto/md5`, or a supported Rust MD5 API hashing exposed secret data |
+| `SKY-D208` | Weak Hash: SHA1 | MEDIUM | Python, TS, Go, Java, C#, Rust | `hashlib.sha1()`, `crypto.createHash('sha1')`, `crypto/sha1`, or a supported Rust SHA-1 API hashing exposed secret data |
 | `SKY-D209` | `subprocess` shell=True | HIGH | Python | `subprocess.*(..., shell=True)` |
-| `SKY-D210` | TLS Verify Disabled | HIGH | Python, TS/JS, Go, Rust, Java, Dart, PHP | A supported TLS setting, trust manager, or certificate callback disables certificate or hostname checks |
+| `SKY-D210` | TLS Verify Disabled | HIGH | Python, TS/JS, Go, Rust, Java, C#, Dart, PHP | A supported TLS setting, trust manager, or certificate callback disables certificate or hostname checks |
 | `SKY-D233` | Unsafe Deserialization | Varies by API | Python, Java, Kotlin, C#, TS/JS, Rust | Unsafe object deserialization such as `jsonpickle.decode` or `dill.loads`. The Rust finding is MEDIUM for unbounded network input decoded into a `Vec`. |
 | `SKY-D213` | Hugging Face Remote Code | HIGH | Python | `trust_remote_code=True` in `from_pretrained`, `pipeline` or `load_dataset` |
 
@@ -60,14 +60,14 @@ use the `SKY-A` prefix.
 | Rule ID | Name | Severity | Languages | Description |
 |---------|------|----------|-----------|-------------|
 | `SKY-D211` | SQL Injection | CRITICAL | Python, TS/JS, Java, Kotlin, Go, C#, PHP, Ruby, Rust | Tainted SQL in `execute`, template literals, `PreparedStatement`, `fmt.Sprintf` or C# command text. Rust covers executed queries in rusqlite, SQLx, mysql and mysql_async. |
-| `SKY-D212` | Command Injection | CRITICAL | Python, TS/JS, Java, Go, Rust, Ruby, Dart, C#, Shell | Tainted input to `os.system()`, `child_process.exec()`, `Runtime.exec`, `exec.Command`, Rust `Command::new`, explicit Ruby `Kernel.system`/`exec`/`spawn` or backticks, Dart `Process.*`, C# `Process.Start`, shell `eval`, `source`, or shell `-c` |
-| `SKY-D215` | Path Traversal | HIGH | Python, Java, Go, PHP, Rust, Dart, C#, Shell | Tainted input used in filesystem paths, file sinks, shell file commands, or redirection targets |
+| `SKY-D212` | Command Injection | CRITICAL | Python, TS/JS, Java, Kotlin, Go, Rust, Ruby, Dart, C#, PHP, Shell | Tainted input to `os.system()`, `child_process.exec()`, `Runtime.exec`, `exec.Command`, Rust `Command::new`, explicit Ruby `Kernel.system`/`exec`/`spawn` or backticks, Dart `Process.*`, C# `Process.Start`, shell `eval`, `source`, or shell `-c` |
+| `SKY-D215` | Path Traversal | HIGH | Python, TS/JS, Java, Kotlin, Go, PHP, Rust, Dart, C#, Shell | Tainted input used in filesystem paths, file sinks, shell file commands, or redirection targets |
 | `SKY-D216` | SSRF | CRITICAL | Python, TS/JS, Go, Java, Kotlin, C#, PHP, Rust, Dart, Shell, Ruby | Tainted destination passed to an HTTP client or request builder. An unresolved TypeScript or JavaScript URL is a non-blocking review item. |
 | `SKY-D217` | SQL Injection (raw) | CRITICAL | Python | Tainted input in `sqlalchemy.text()`, `pandas.read_sql()`, Django `.raw()` |
 | `SKY-D218` | URL Scheme Audit | MEDIUM | Python | Dynamic urllib URL without a proven HTTP/HTTPS scheme restriction |
 | `SKY-D235` | Remote Command Execution Sink | HIGH | Python | User-controlled values flow into command execution sinks |
 | `SKY-D229` | XPath Injection | CRITICAL | Java | Request data in an `XPath` `compile`/`evaluate` expression |
-| `SKY-D236` | XML External Entity (XXE) | Varies by API | Java, Kotlin, TS/JS, Python, C# | A supported XML parser can resolve external entities |
+| `SKY-D236` | XML External Entity (XXE) | Varies by API | Java, Kotlin, TS/JS, Python, C#, PHP | A supported XML parser can resolve external entities |
 | `SKY-D237` | Expression, JNDI or Script Injection | CRITICAL | Java | Request data evaluated as SpEL/OGNL/MVEL/EL/JEXL, looked up via JNDI, or run by a script engine |
 | `SKY-D238` | NoSQL Injection | HIGH | TS | Request data used as a MongoDB/Mongoose query object or `$where` |
 | `SKY-D239` | LDAP Injection | CRITICAL | Java | Request data in an LDAP search base or filter |
@@ -87,15 +87,15 @@ use the `SKY-A` prefix.
 
 | Rule ID | Name | Severity | Languages | Description |
 |---------|------|----------|-----------|-------------|
-| `SKY-D226` | XSS | CRITICAL | Python, TypeScript/JavaScript, Go, Java | `mark_safe()`, `innerHTML`, `outerHTML`, `document.write()`, `dangerouslySetInnerHTML` |
+| `SKY-D226` | XSS | CRITICAL or HIGH | Python, TypeScript/JavaScript, Go, Java, Kotlin, C#, PHP, Ruby | `mark_safe()`, `innerHTML`, `outerHTML`, `document.write()`, `dangerouslySetInnerHTML` |
 | `SKY-D227` | XSS (Template) | HIGH | Python | Template uses `\|safe` filter or disables autoescape |
 | `SKY-D228` | XSS (HTML Build) | HIGH or MEDIUM review | Python, TS/JS, Go, PHP, C#, Rust | HTML built with unescaped user input. Python helpers using only unresolved bare parameters get a review item. |
-| `SKY-D230` | Open Redirect | HIGH | Python, TS/JS, Go, Java, C# | User-controlled redirect target. An unresolved TypeScript or JavaScript target is a non-blocking review item. |
+| `SKY-D230` | Open Redirect | HIGH | Python, TS/JS, Go, Java, Kotlin, C#, PHP, Rust, Ruby | User-controlled redirect target. An unresolved TypeScript or JavaScript target is a non-blocking review item. |
 | `SKY-D231` | CORS Misconfiguration | HIGH | Python | Wildcard origins with credentials or open write routes, echoed `Origin` without an allowlist |
 | `SKY-D232` | JWT Vulnerabilities | CRITICAL | Python | `algorithms=['none']`, `verify=False`, weak secrets |
-| `SKY-D234` | Mass Assignment | HIGH | Python | Django `Meta.fields = '__all__'` exposes all model fields |
+| `SKY-D234` | Mass Assignment | HIGH | Python, PHP | Django `Meta.fields = '__all__'` exposes all model fields. PHP `extract()` of a whole request sets any variable |
 | `SKY-D251` | Sensitive Data in Logs | HIGH | Python, TS/JS, Rust | Logs contain passwords, tokens or other secrets (CWE-532). Rust checks exposed `secrecy::SecretString` contents in `log` or `tracing` macros. |
-| `SKY-D252` | Insecure Cookie | MEDIUM | Python, TS/JS, Java, Go, Rust | Cookie missing an HttpOnly or Secure flag (CWE-614). Rust checks the Secure flag when a recognized session cookie is issued. |
+| `SKY-D252` | Insecure Cookie | MEDIUM; HIGH for Java `setSecure(false)` | Python, TS/JS, Java, Go, Rust | Cookie missing an HttpOnly or Secure flag (CWE-614). Rust checks the Secure flag when a recognized session cookie is issued. |
 | `SKY-D356` | Cleartext Outbound HTTP | MEDIUM | Python, Rust | A supported Python HTTP API uses an explicit `http://` URL or prefix. In Rust, a reqwest request sends credentials to a literal HTTP destination. |
 | `SKY-D385` | Concurrent Django debit | MEDIUM | Python | A Django view saves a debit calculated from a previously checked model field. |
 | `SKY-D282` | Webhook Signature Verification Issue | HIGH | Python, TS | Matching request payload is not proven verified before body trust or event side effects |
@@ -111,7 +111,7 @@ host validation when assessing a finding's impact.
 | Rule ID | Name | Severity | Languages | Description |
 |---------|------|----------|-----------|-------------|
 | `SKY-D355` | Jinja Environment Without Autoescape | HIGH | Python | Jinja environment omits autoescape or explicitly disables it |
-| `SKY-D357` | Untrusted Dynamic Python Import | HIGH | Python | An identified input source selects a module for `import_module()` or `__import__()` |
+| `SKY-D357` | Untrusted Dynamic Python Import | HIGH | Python, Ruby | An identified input source selects a module for `import_module()` or `__import__()`, or the whole class name for Ruby `constantize` or `Object.const_get` |
 | `SKY-D358` | Public Gradio Launch Without Configured Auth | HIGH | Python | A visible Gradio launch branch binds to all interfaces without configured authentication |
 | `SKY-D359` | Cached Request-Derived External Flask URL | MEDIUM | Python | Cached content includes an external Flask URL without a proven fixed or trusted host |
 | `SKY-D378` | Incomplete Path Traversal Defence | MEDIUM | Python | The code handles `..` itself, but the defence can be bypassed before the path reaches a file operation |
@@ -125,7 +125,7 @@ host validation when assessing a finding's impact.
 | `SKY-D245` | Dynamic `require()` | HIGH | `require()` with variable argument — code injection risk (CWE-94) |
 | `SKY-D246` | JWT Decode Without Verification | HIGH | JWT decoded without signature verification (CWE-347) |
 | `SKY-D247` | CORS Wildcard Origin | MEDIUM | `Access-Control-Allow-Origin: *` (CWE-942) |
-| `SKY-D250` | Insecure Randomness | MEDIUM | `Math.random()` for security-sensitive values (CWE-330) |
+| `SKY-D250` | Insecure Randomness | MEDIUM; HIGH in Java and C# | A predictable generator such as `Math.random()`, `java.util.Random` or C# `System.Random` makes a token, password or other secret value (CWE-330) |
 | `SKY-D253` | Timing-Unsafe Comparison | MEDIUM | String comparison for secrets — vulnerable to timing attacks (CWE-208) |
 | `SKY-D270` | Sensitive Data in Storage | MEDIUM | Tokens/passwords in `localStorage` / `sessionStorage` (CWE-922) |
 | `SKY-D271` | Error Info Disclosure (HTTP) | MEDIUM | Stack traces / error details returned in HTTP responses (CWE-209) |
@@ -201,7 +201,7 @@ The development version checks these APIs under `--danger`.
 |---------|------|----------|-------------------------|
 | `SKY-D386` | Legacy cipher used for encryption | HIGH | OpenSSL encrypts with DES, RC2 or RC4, or a RustCrypto CBC encryptor uses single DES. |
 | `SKY-D387` | Exposed password written to a database | HIGH | A rusqlite or SQLx write binds an exposed secret string directly to a password column. |
-| `SKY-D388` | Symmetric key embedded in source | HIGH | A JWT signing key or a supported AES-GCM key comes from fixed bytes in source. |
+| `SKY-D388` | Symmetric key embedded in source | HIGH | A JWT signing key or a supported AES-GCM key comes from fixed bytes in source. Java `SecretKeySpec`, auth0 `Algorithm.HMAC*` and jjwt keys are covered. |
 | `SKY-D389` | Request text inserted into a regular expression | MEDIUM | A regex constructor receives unescaped request text between fixed parts of a pattern. In TypeScript and JavaScript, request text in `new RegExp()` or `RegExp()` is reported whole or in part; an escaped value (a `replace` escape or lodash `escapeRegExp`), a literal allowlist, a name rejected unless a collection holds it (when nothing in the file stores request values as that collection's keys), and test files are not reported. |
 | `SKY-D390` | Request controls initial allocation capacity | HIGH | An unchecked request size is passed to a supported String or Vec capacity operation. |
 | `SKY-D391` | Exposed secret in a request URL | HIGH | A dispatched reqwest URL contains an exposed secret in its path or query. |
@@ -920,8 +920,8 @@ subprocess.run(["rm", "-rf", path])
 | | |
 |---|---|
 | **Severity** | CRITICAL |
-| **Languages** | Python, PHP |
-| **What** | Untrusted deserialization via Python `pickle` or PHP `unserialize()` |
+| **Languages** | Python, Java, Kotlin, PHP, Ruby |
+| **What** | Untrusted deserialization via Python `pickle`, Java `ObjectInputStream`, PHP `unserialize()` or Ruby `Marshal.load` |
 | **Risk** | Arbitrary code execution or object-injection side effects when attacker-controlled data is deserialized |
 
 ```python
@@ -940,6 +940,8 @@ $user = unserialize($_POST["payload"]);
 $user = json_decode($_POST["payload"], true);
 ```
 
+In Ruby, `Marshal.load` is reported when `params`, `request` or `cookies` from a Rails controller or a Sinatra route reach it. Use `JSON.parse` for data from a request.
+
 ---
 
 ### SKY-D207 · Weak Hash (MD5) / SKY-D208 · Weak Hash (SHA1)
@@ -947,7 +949,7 @@ $user = json_decode($_POST["payload"], true);
 | | |
 |---|---|
 | **Severity** | MEDIUM |
-| **Languages** | Python, TypeScript/JavaScript, Go, Java, Rust |
+| **Languages** | Python, TypeScript/JavaScript, Go, Java, C#, Rust |
 | **What** | Use of MD5 or SHA1 for hashing |
 | **Risk** | Cryptographically broken — vulnerable to collision attacks |
 
@@ -981,6 +983,8 @@ hashlib.sha256(data)        # Python
 crypto.createHash('sha256') # TypeScript
 sha256.New()                # Go
 ```
+
+In C#, MD5 and SHA1 are reported only when the code shows that they protect a secret: a value named like `password` or `accessToken` goes in, or the result is stored as a password. Cache keys and ETags stay quiet. In Java, DES in a mode other than ECB is reported here as HIGH, and DES in ECB mode is `SKY-D384`.
 
 ---
 
@@ -1025,6 +1029,26 @@ db.Query(fmt.Sprintf("SELECT * FROM users WHERE id = %s", userID))
 db.Query("SELECT * FROM users WHERE id = $1", userID)
 ```
 
+In Java, Kotlin, C#, PHP and Ruby, a value that the code checked against a fixed list is not reported, so a checked sort column is fine:
+
+```java
+// Good (Java)
+if (!Set.of("name", "age").contains(sort)) return List.of();
+statement.executeQuery("SELECT * FROM users ORDER BY " + sort);
+```
+
+In Ruby, SQL text in `where`, `find_by_sql` and the sqlite3, pg, mysql2 and Sequel clients is checked:
+
+```ruby
+# Bad (Rails)
+User.where("name = '#{params[:name]}'")
+
+# Good
+User.where(name: params[:name])
+```
+
+See [request data across files](/language-support#request-data-across-files) for how far each language is followed.
+
 ---
 
 ### SKY-D212 · Command Injection
@@ -1032,7 +1056,7 @@ db.Query("SELECT * FROM users WHERE id = $1", userID)
 | | |
 |---|---|
 | **Severity** | CRITICAL |
-| **Languages** | Python, TypeScript/JavaScript, Go, Rust, Ruby |
+| **Languages** | Python, TypeScript/JavaScript, Java, Kotlin, Go, Rust, Ruby, Dart, C#, PHP, Shell |
 | **What** | Tainted input flows to shell command execution |
 | **Risk** | Attackers can execute arbitrary shell commands |
 
@@ -1069,11 +1093,14 @@ Command::new("sh").arg("-c").arg(user_input).output()?;
 Command::new("git").arg("status").output()?;
 ```
 
-Ruby follows local `ARGV` and `STDIN` data into explicit standard
-`Kernel.system`, `Kernel.exec` and `Kernel.spawn` calls and interpolated
-backticks. A controlled executable, a single command string, or a shell `-c`
-payload can produce this finding. Assignments, simple branches and string
-interpolation are bounded source evidence, not proof of remote exposure.
+In Java, a fixed program with request data as a separate argument, such as
+`new ProcessBuilder("ls", x)`, starts no shell and is not reported. Request data
+that picks the program, or that `sh -c`, `cmd /c` or an interpreter runs, is.
+
+Ruby checks `system`, `exec`, `spawn`, backticks, `Open3` and `IO.popen`. Request
+data (`params`, `request` and `cookies` in a Rails controller or a Sinatra route),
+`ARGV` and `STDIN` are followed into a command line, a shell `-c` text or the
+program to run. Separate arguments and `Shellwords` escapes are safe.
 
 ```ruby
 # Reported: user input becomes shell command text.
@@ -1089,9 +1116,9 @@ Fixed literal commands and this fixed `printf`/`%s` form have safe controls;
 arbitrary arguments to other executables are not assumed safe. Visible provider
 overrides, loaded code that may change `Kernel`, provider aliases, dynamic
 selectors and unsupported input flows remain unresolved in
-`analysis_summary.ruby_security_coverage`. Ruby SQL, Rails request provenance,
-interprocedural security flow, quality checks and local API verification are
-not supported by this first engine.
+`analysis_summary.ruby_security_coverage`.
+
+See [request data across files](/language-support#request-data-across-files) for how far each language is followed.
 
 ---
 
@@ -1122,7 +1149,7 @@ model = AutoModel.from_pretrained("org/model")
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | Python, Go, PHP, Rust |
+| **Languages** | Python, TypeScript/JavaScript, Java, Kotlin, Go, PHP, Rust, Dart, C#, Shell |
 | **What** | Tainted input used in filesystem paths or include/file sinks |
 | **Risk** | Attackers can read/write arbitrary files via `../` sequences |
 
@@ -1163,6 +1190,12 @@ if not target.startswith(BASE + os.sep):
 The same applies to TypeScript and JavaScript: use `root + path.sep`, not
 `root`, in `target.startsWith(...)`. A prefix that is only a separator, such as
 `'/'` or `os.sep`, proves nothing.
+
+In C#, a path is accepted after `Path.GetFullPath(path).StartsWith(folder)` when the folder ends with a separator. In Java, a single file name from `new File(x).getName()` or `FilenameUtils.getName(x)` is accepted. In Dart, `p.basename` and `p.isWithin` are.
+
+In PHP, a file stored with `move_uploaded_file()` under the name the client sent is reported, because a `.php` upload could then be run. Generate the name and allow a fixed list of extensions.
+
+See [request data across files](/language-support#request-data-across-files) for how far each language is followed.
 
 ---
 
@@ -1252,6 +1285,8 @@ req, err := http.NewRequest("GET", targetURL, nil)
 // Good
 req, err := http.NewRequest("GET", "https://api.example.com/users", nil)
 ```
+
+See [request data across files](/language-support#request-data-across-files) for how far each language is followed.
 
 ---
 
@@ -2038,8 +2073,8 @@ Skylos validates package/version existence for `package.json` and `go.mod` manif
 
 | | |
 |---|---|
-| **Severity** | CRITICAL |
-| **Languages** | Python, TypeScript/JavaScript, Go, Java |
+| **Severity** | CRITICAL; HIGH in Java, Kotlin, C#, PHP and Ruby |
+| **Languages** | Python, TypeScript/JavaScript, Go, Java, Kotlin, C#, PHP, Ruby |
 | **What** | Untrusted content rendered without escaping |
 | **Risk** | Script injection, session hijacking |
 
@@ -2070,6 +2105,8 @@ For TypeScript and JavaScript, Skylos can prove that JSON serialization of
 literal values produces fixed HTML content. It still checks that content
 for active markup. The proof also supports an unexported constant object or
 array of literals used only by `JSON.stringify()`.
+
+In Java, text that a Spring or JAX-RS handler returns as HTML is checked too. Plain text, JSON and view names are not reported. In Ruby, request data marked `html_safe` or `raw` in `render html:` is reported.
 
 ---
 
@@ -2145,7 +2182,7 @@ xpath.evaluate("//user[name=$name]", doc);
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | Python, TypeScript/JavaScript, Go, Java, C# |
+| **Languages** | Python, TypeScript/JavaScript, Go, Java, Kotlin, C#, PHP, Rust, Ruby |
 | **What** | User-controlled URL passed to redirect |
 | **Risk** | Phishing — attacker redirects users to malicious sites via your domain |
 
@@ -2197,6 +2234,10 @@ exported and every use only reads it, changes its `searchParams`, `search`,
 `hash` or `pathname`, or redirects to it. Writing its `href`, `host`,
 `protocol` or `port`, or passing it to another function, makes it untrusted
 again.
+
+In PHP, `header("Location: ...")`, `redirect()`, `RedirectResponse` and `wp_redirect()` are checked. A fixed path in front of the value, or a host compared with a fixed one, is fine.
+
+In Ruby, `redirect_to` raises for other hosts since Rails 7. It is reported only with `allow_other_host: true`, or when the app loads older defaults.
 
 ---
 
@@ -2266,8 +2307,8 @@ data = json.loads(untrusted_input)
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | Python |
-| **What** | Django serializer or form uses `fields = '__all__'` |
+| **Languages** | Python, PHP |
+| **What** | Django serializer or form uses `fields = '__all__'`, or PHP `extract()` reads a whole request |
 | **Risk** | Exposes internal fields (is_admin, is_staff) to API consumers |
 
 ```python
@@ -2282,6 +2323,14 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'name', 'email']
+```
+
+```php
+// Bad: the request can set any variable
+extract($_POST);
+
+// Good
+$name = $_POST['name'] ?? '';
 ```
 
 ---
@@ -2309,7 +2358,7 @@ subprocess.run(["status-check", safe_service_name], check=True)
 
 | | |
 |---|---|
-| **Severity** | MEDIUM |
+| **Severity** | MEDIUM; HIGH for Java `setSecure(false)` |
 | **Languages** | Python, TypeScript/JavaScript, Java, Go, Rust |
 | **What** | A supported API issues a cookie with missing protections. The flags checked depend on the language. |
 | **Risk** | Script access or cleartext transport can expose session credentials |
@@ -2325,6 +2374,8 @@ response.cookie("session", token, { httpOnly: true, secure: false });
 // Good
 response.cookie("session", token, { httpOnly: true, secure: true });
 ```
+
+In Java, `setSecure(false)` is HIGH. A cookie named like a session or login token that never calls `setSecure` is MEDIUM.
 
 ---
 
@@ -2352,6 +2403,8 @@ if (!in_array($page, ['home', 'about'], true)) {
 }
 include 'pages/' . $page . '.php';
 ```
+
+Request data is followed into other functions, methods and files, up to four calls deep.
 
 ---
 
@@ -2543,7 +2596,7 @@ Auth evidence includes guard decorators, `Depends` / `Security` / `Header` / `Co
 | | |
 |---|---|
 | **Severity** | Varies by API and input source |
-| **Languages** | Java, Kotlin, TypeScript/JavaScript, Python, C# |
+| **Languages** | Java, Kotlin, TypeScript/JavaScript, Python, C#, PHP |
 | **What** | A supported XML parser or reader is configured to allow external entities |
 | **Risk** | A crafted document can read local files, reach internal hosts or exhaust memory (CWE-611) |
 
@@ -2561,6 +2614,8 @@ DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
 dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
 Document doc = dbf.newDocumentBuilder().parse(request.getInputStream());
 ```
+
+An `XmlDocument` with an `XmlUrlResolver` is reported as well. In PHP, request XML parsed with `LIBXML_NOENT` is reported; the default options are safe.
 
 ---
 
@@ -3398,7 +3453,7 @@ unknown URL schemes are outside this check's coverage.
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | Python |
+| **Languages** | Python, Ruby |
 | **Availability** | Unreleased |
 | **What** | An identified input source selects a module passed to `importlib.import_module()` or `__import__()` |
 | **Risk** | Input can select code that executes during module loading |
@@ -3413,6 +3468,17 @@ plugin = import_module(request.args["plugin"])
 Select modules from a fixed registry or allowlist. A dynamic module name alone
 does not establish untrusted input: the check requires source evidence and
 does not report every configurable plugin import.
+
+In Ruby, `constantize`, `safe_constantize` and `Object.const_get` are reported when request data is the whole class name. A name with a fixed part, or a class compared with its base class before use, stays quiet.
+
+```ruby
+# Bad
+params[:type].constantize.new
+
+# Good
+REPORTS = { "daily" => DailyReport, "weekly" => WeeklyReport }
+REPORTS.fetch(params[:type]).new
+```
 
 ---
 

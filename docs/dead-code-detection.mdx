@@ -193,6 +193,19 @@ def test_user_creation(db_session):
 
 ---
 
+## Code Started From Outside
+
+Some code has no caller in your source because something else starts it. Skylos
+reads these places and keeps what they name:
+
+| Where | What is kept |
+|-----------|------------------|
+| `Dockerfile`, Compose and other deployment files | The scripts their commands run |
+| Package and tool manifests | Scripts and functions they name |
+| HTML and server page templates | Script files, and functions used in attributes such as `onclick` |
+| Decorators from a library | The decorated function, such as a Slack or web handler |
+| Vue components | Files and functions their scripts import |
+
 ## Custom Entrypoints
 
 For proprietary frameworks, plugin loaders, and decorator registries, add

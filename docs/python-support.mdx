@@ -30,6 +30,7 @@ are less likely to be reported as dead code:
 - SQLAlchemy models
 - pytest and unittest tests, fixtures, and lifecycle hooks
 - Celery tasks and common async worker entrypoints
+- functions passed to a library's decorator, such as `@app.event("message")`
 
 ## Security Scope
 
@@ -37,6 +38,11 @@ Python security analysis combines dangerous-call detection with data-flow checks
 It follows untrusted values through assignments, parameters, string construction,
 and framework handlers into sinks such as database execution, subprocess calls,
 HTTP clients, template rendering, filesystem access, and deserialization.
+
+It also follows request data into functions, classes and service objects of other
+files. A value stays quiet after the code has checked it against a fixed list,
+also when the check happens before the helper is called. Types that FastAPI,
+Pydantic and Flask enforce, such as an `int` path parameter, count as checks.
 
 ```bash
 skylos . --danger

@@ -13,7 +13,7 @@ normal Skylos workflow without requiring MSBuild, Roslyn, or the .NET SDK.
 |:---|:---|
 | Extensions | `.cs` |
 | Dead code | Classes, methods, and direct references |
-| Security | Selected ASP.NET/request input to process, SQL, HTTP, redirect, and filesystem sinks |
+| Security | ASP.NET request input in process, SQL, HTTP, redirect, HTML and filesystem sinks; unsafe deserialization, XXE, certificate checks, weak hashes and weak randomness |
 | Quality | No dedicated C# quality rules yet |
 
 ## Dead Code Detection
@@ -36,6 +36,30 @@ high-risk sinks:
 - HTTP requests such as `HttpClient.GetAsync`, `SendAsync`, and `WebRequest`
 - filesystem APIs under `File` and `Directory`
 - ASP.NET redirect sinks
+
+For SQL, commands, paths and URLs, request text is followed into methods of other
+files, up to three files deep. This includes services behind an interface, base
+classes, static helpers and constructors.
+
+Skylos stops following a value once the code has checked it:
+
+```csharp
+// Not reported: the full path must stay inside the folder
+var root = Path.GetFullPath("/srv/data/");
+var path = Path.GetFullPath(Path.Combine(root, name));
+if (!path.StartsWith(root)) return NotFound();
+return Ok(System.IO.File.ReadAllText(path));
+```
+
+`File.Exists`, `IsNullOrEmpty` and a regular expression without `^` and `$` are
+not such checks.
+
+Other C# checks:
+
+- certificate callbacks that accept every certificate (`SKY-D210`)
+- `XmlReaderSettings` and `XmlDocument` that resolve external entities (`SKY-D236`)
+- MD5 and SHA1 for passwords, tokens and secrets (`SKY-D207`, `SKY-D208`)
+- `System.Random` for tokens, passwords and one-time codes (`SKY-D250`)
 
 ```bash
 skylos . --danger
