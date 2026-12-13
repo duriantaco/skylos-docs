@@ -27,31 +27,25 @@ Skylos identifies framework usage through:
 
 ## Confidence System
 
-Skylos assigns a confidence score (0-100%) to each finding. Higher confidence = more certain it's dead code.
+A high score means Skylos has found little evidence of use. Check for
+external callers and runtime registrations before removing a definition.
 
 ### How Confidence is Calculated
-```
-Starting confidence: 100%
-  - Soft pattern penalties (e.g., handle_* = -20)
-  - Dynamic module penalty (file has eval/exec = -10)
-  - Framework detection (route decorator = 0%, skip entirely)
-  - Private name penalty (_helper = -80)
-  = Final confidence
-```
+
+An unreferenced Python function starts at 100. A private name like `_helper`
+subtracts 10 points. If Skylos marks its module as dynamic, it subtracts 10
+more. That gives a score of 80 before other adjustments. Skylos can skip a
+recognized framework entrypoint entirely.
 
 ### Confidence Thresholds
 
-| Confidence | Meaning | Action |
-|------------|---------|--------|
-| 100% | Definitely unused | Safe to delete |
-| 80-99% | Very likely unused | Review briefly |
-| 60-79% | Probably unused | Review carefully |
-| < 60% | Not flagged | Below threshold (default) |
-| 0% | Whitelisted/Framework | Never flagged |
+The default threshold is 60. A score equal to the threshold qualifies.
+Lowering the threshold includes more candidates. Explicitly skipped
+entrypoints stay hidden.
+
 ```bash
-skylos . -c 60  # Default: only flag >= 60% confidence
-skylos . -c 40  # Include more uncertain findings
-skylos . -c 0   # Show everything (debug mode)
+skylos . -c 60
+skylos . -c 40
 ```
 
 ## Hard Entrypoints (Confidence = 0%)
@@ -107,7 +101,7 @@ class Helper:
 
 ## Soft Patterns (Confidence Penalties)
 
-These patterns **reduce** confidence but don't skip entirely. The function is still flagged if confidence remains above threshold.
+These patterns **reduce** confidence but don't skip entirely. The function can still appear at or above the threshold.
 
 | Pattern | Penalty | Reason |
 |---------|---------|--------|
@@ -156,8 +150,8 @@ def test_login():  # 100 - 10 = 90% (penalty / 4)
 | Condition | Penalty | Reason |
 |-----------|---------|--------|
 | Dynamic module (`eval`/`exec` in file) | -10 | Functions might be called dynamically |
-| Private name (`_helper`) | -80 | Less likely to be public API |
-| In `__init__.py` | -15 | Often re-exports |
+| Private name (`_helper`) | -10 | Internal naming convention |
+| Function or class defined in `__init__.py` | -15 | May be part of the package API |
 
 ## Django
 

@@ -165,8 +165,7 @@ For the full static-scan AI-defect method, category contract, and current rule
 list, see [AI Defect Verification](./ai-defects). For repo-specific verifier
 contracts, see [AI Hallucination Contracts](./ai-contracts).
 
-The **unreleased source implementation** adds opt-in project type checking
-and static-analysis profiling:
+Skylos 5.5.0 added opt-in project type checking and static-analysis profiling.
 
 ```bash
 skylos verify src/app.py --type-check
@@ -321,18 +320,19 @@ The same run also writes `.skylos/runs/<run-id>/repo_map.json`, `candidates.json
 
 ### `skylos agent remediate`
 
-Generate a fix for a specific issue:
+Scan a directory and preview the remediation plan before editing any files.
 
 ```bash
-skylos agent remediate ./src/api.py --line 45 --message "SQL injection vulnerability"
+skylos agent remediate ./src --dry-run --severity high --max-fixes 3
 ```
 
 **Options:**
 
 | Flag | Description |
 |------|-------------|
-| `--line`, `-l` | Line number of the issue (required) |
-| `--message`, `-m` | Description of the issue (required) |
+| `--dry-run` | List the planned fixes without editing files |
+| `--severity` | Minimum severity to fix (`low`, `medium`, `high` or `critical`) |
+| `--max-fixes` | Maximum findings to fix (default 10) |
 | `--model` | Model to use |
 | `--provider` | Force provider |
 | `--base-url` | Custom endpoint |
@@ -359,10 +359,14 @@ Scan only git-changed files:
 skylos agent scan --changed
 ```
 
-This is a convenience flag that:
-1. Finds files changed in git (`git diff --name-only HEAD`)
-2. Runs analysis only on those files
-3. Perfect for pre-commit or PR review workflows
+Skylos considers three sets of supported files that still exist on disk.
+
+- Staged and unstaged changes relative to `HEAD`
+- Untracked files that Git does not ignore
+- Files changed by commits on the branch since it diverged from the CI base branch or `origin/main`, when that comparison is available
+
+A clean working tree can still have committed branch changes to scan. If the
+list is empty, the command prints `No changed files` and exits `0`.
 
 ## Applying AI Remediation
 
@@ -374,8 +378,9 @@ skylos agent remediate . --dry-run
 skylos agent remediate .
 ```
 
-Add `--run-tests` only for a trusted repository, or pass a trusted command with
-`--test-command`. PR creation is opt-in with `--auto-pr`.
+In a trusted repository, add `--auto-test` to run detected tests after fixes
+or supply a command such as `--test-cmd "pytest -q tests/test_api.py"`.
+Skylos runs the command without a shell. PR creation is opt-in with `--auto-pr`.
 
 ## What Gets Detected
 

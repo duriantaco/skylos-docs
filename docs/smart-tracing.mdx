@@ -3,9 +3,6 @@ title: "Smart Tracing"
 description: "Capture dynamic dispatch with runtime call tracing"
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
-
 ## The Problem: Static Analysis Has Limits
 
 Static analysis reads your code without running it. This works great for direct calls:
@@ -20,57 +17,46 @@ def main():
 But Python is dynamic. Code can call functions without naming them directly:
 ```python
 class Visitor(ast.NodeVisitor):
-    def visit_FunctionDef(self, node):  # Flagged as unused!
+    def visit_FunctionDef(self, node):
         return self.generic_visit(node)
 
 # Called via: getattr(self, 'visit_' + node.__class__.__name__)
 visitor.visit(some_node)
 ```
 
-Static analysis sees `visitor.visit()` but can't know that `visit_FunctionDef` gets called internally via `getattr()`.
+Skylos recognizes many visitor patterns. For custom dispatch, a runtime
+trace can show which methods your tests actually call.
 
 ---
 
 ## The Solution: Runtime Call Tracing
 
-The `--trace` flag runs your test suite with Python's `sys.settrace()` enabled, recording **every function that actually gets called**.
+Use `--trace` on a trusted Python project. The command runs pytest, so it
+can execute project code.
+
 ```bash
 skylos . --trace
 ```
 
-This:
+Skylos records Python calls in `.skylos_trace` and uses that evidence to
+identify functions that looked unused during static analysis.
 
-1. Runs `pytest` with call tracing enabled
-2. Records every function call to `.skylos_trace`
-3. Runs static analysis
-4. Cross-references findings with trace data
-5. Removes false positives
 ```mermaid
 flowchart LR
-    A["skylos . --trace"] --> B["Run pytest"]
-    B --> C["sys.settrace()"]
-    C --> D["Record calls"]
-    D --> E[".skylos_trace"]
-    E --> F["Static analysis"]
-    F --> G["Cross-reference"]
-    G --> H["Accurate results"]
-    
-    style E fill:#8B5CF6,color:#fff
-    style H fill:#2ed573,color:#fff
+    A["Run pytest with profiling hooks"] --> B["Filter Python calls by file path"]
+    B --> C["Save .skylos_trace"]
+    C --> D["Match calls to definitions"]
+    D --> E["Mark matching functions as used"]
 ```
 
 ---
 
 ## What Gets Captured
 
-| Pattern | Static Analysis | With `--trace` |
-|---------|----------------|----------------|
-| `visitor.visit(node)` → `visit_FunctionDef` | Missed | Caught |
-| `getattr(obj, "method")()` | Missed | Caught |
-| `globals()["func_name"]()` | Missed | Caught |
-| Plugin hooks (`pytest_configure`) | Missed | Caught |
-| Signal handlers (`@receiver`) | Missed | Caught |
-| Dynamic imports + calls | Missed | Caught |
+A test can exercise a visitor method, a plugin hook or a dynamically
+imported function. If the tracer sees a matching call, Skylos can use it
+even when the caller never mentions the function by name. A missing call
+only tells you what the trace observed. It cannot prove a function is unused.
 
 ---
 
@@ -95,22 +81,11 @@ flowchart LR
 
 ### 1. Call Recording
 
-When you run `skylos . --trace`, Skylos executes:
-```python
-import sys
-
-def trace_calls(frame, event, arg):
-    if event == 'call':
-        filename = frame.f_code.co_filename
-        func_name = frame.f_code.co_name
-        line = frame.f_code.co_firstlineno
-        # Record: (filename, func_name, line)
-    return trace_calls
-
-sys.settrace(trace_calls)
-pytest.main(["-q"])
-sys.settrace(None)
-```
+Skylos starts pytest in a subprocess. It installs `sys.setprofile` for the
+current thread and `threading.setprofile` for new threads. The profiler
+listens for Python `call` events and skips filenames containing markers such
+as `site-packages`, `venv` or `pytest`. It groups the remaining calls by
+filename, function name and first line number.
 
 ### 2. Trace File
 
@@ -169,9 +144,9 @@ skylos . --trace
 skylos .
 ```
 
-:::tip
-**Commit `.skylos_trace` to your repo** if your test suite is stable. CI runs will use it without re-running tests.
-:::
+The trace includes file paths and function names. Review it before sharing.
+If you opt in to `--trace --cache`, Skylos can reuse a matching cached trace
+instead of running pytest again. Use `--trace --refresh-cache` to refresh it.
 
 ---
 
@@ -187,27 +162,23 @@ pytest --cov=. --cov-report=term-missing
 
 ### 2. Regenerate After Major Changes
 
-If you add new dynamic patterns, regenerate the trace:
-```bash
-rm .skylos_trace
-skylos . --trace
-```
+After changing source files or tests, run `skylos . --trace` again. Check
+pytest's result separately. A failing test run can still produce a partial
+trace.
 
-### 3. Exclude Test Files from Trace
+### 3. Check File Paths
 
-By default, Skylos excludes pytest internals. Your test functions themselves are recorded, which is correct - they verify that test code is executed.
+The tracer may record calls inside your test files. It skips paths matching
+its exclusions, which can also affect project files whose names contain
+`pytest` or `venv`.
 
 ### 4. CI Integration
+
+On a trusted CI job, refresh the trace for the revision under test.
+
 ```yaml
-# .github/workflows/skylos.yml
-- name: Run Skylos with Tracing
-  run: |
-    # Use cached trace if available
-    if [ ! -f .skylos_trace ]; then
-      skylos . --trace
-    else
-      skylos .
-    fi
+- name: Run Skylos with tracing
+  run: skylos . --trace
 ```
 
 ---

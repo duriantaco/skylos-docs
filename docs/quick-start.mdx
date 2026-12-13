@@ -170,7 +170,9 @@ Generate a workflow:
 skylos cicd init
 ```
 
-Commit it:
+On GitHub, the generator adds Cloud upload jobs when it detects a Cloud
+login, token or project link. Use `skylos cicd init --no-upload` for a
+local-only gate. Review the generated workflow before committing it.
 
 ```bash
 git add .github/workflows/skylos.yml
@@ -209,8 +211,8 @@ Cloud gate failures are nonzero. `defend` also accepts a directory and is
 report-only unless `--fail-on`, `--min-score`, or a gate policy is set. `clean`
 supports Python import/function transforms; without a mode it is interactive
 and can write after confirmation. Use `--dry-run` for a guaranteed no-write
-preview. A completed apply pass can still exit `0` after printing an individual
-transform failure, so review its completion output.
+preview. If an edit fails, `skylos clean --apply` exits `1`. Successful edits
+remain on disk, so review `git diff` before retrying.
 
 ## Cheatsheet
 

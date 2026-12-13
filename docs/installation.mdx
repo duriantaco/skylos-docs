@@ -117,14 +117,16 @@ and [Exit Codes](/cli-reference#exit-codes).
 
 ## Initialization
 
-Run the init command to create a default configuration in your project root.
-```bash 
+For a new project, run this command from the project root. If you already have
+Skylos settings in `pyproject.toml`, edit them directly. **Running `init` again
+resets those settings without asking.**
+
+```bash
 skylos init
 ```
 
-This will create or append to your `pyproject.toml` file. Repositories without
-a `pyproject.toml` can put the same keys in `skylos.toml`; see
-[Configuration](/configuration#where-settings-come-from).
+Skylos creates `pyproject.toml` if it is missing. To use a separate
+`skylos.toml` instead, see [Configuration](/configuration#where-settings-come-from).
 
 ## Configuration
 

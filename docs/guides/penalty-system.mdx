@@ -3,7 +3,9 @@ title: "Confidence & Penalties"
 description: "How Skylos scores confidence and reduces false positives"
 ---
 
-Unlike simple "used or unused" analyzers, Skylos uses a **confidence scoring system**. Every definition starts at 100% confidence and gets reduced based on patterns that suggest it might be used in ways the analyzer can't detect.
+Skylos scores how likely an unreferenced definition is to be unused. Python
+candidates start at 100. A pattern that suggests indirect use can lower the
+score, cap it or cause Skylos to skip the candidate.
 
 ---
 
@@ -19,12 +21,8 @@ def handle_user_created(event):
 # Called via: getattr(handlers, f"handle_{event_type}")
 ```
 
-Instead of **false positives** (flagging used code) or **false negatives** (missing dead code), Skylos gives you **calibrated confidence**:
-
-- **100%** = Almost certainly unused
-- **60-80%** = Probably unused, worth investigating
-- **30-50%** = Might be used dynamically
-- **0%** = Definitely used or intentionally skipped
+A higher score means there is less evidence of use. Even a score of 100
+warrants a check for external callers before deleting a public function.
 
 ---
 
@@ -32,21 +30,17 @@ Instead of **false positives** (flagging used code) or **false negatives** (miss
 
 ```mermaid
 flowchart LR
-    A[Definition Found] --> B[Start: 100%]
-    B --> C{Apply Hard Skips}
-    C -->|Match| D[Return 0%]
-    C -->|No Match| E{Apply Soft Penalties}
-    E --> F[-10% private name]
-    E --> G[-20% in __init__.py]
-    E --> H[-30% dynamic module]
-    E --> I[-40% test double]
-    E --> J[-60% mixin method]
-    F --> K[Final: max 0%]
-    G --> K
-    H --> K
-    I --> K
-    J --> K
+    A[Definition found] --> B{Recognized entrypoint?}
+    B -->|Yes| C[Skip]
+    B -->|No| D[Start at 100]
+    D --> E["Apply deductions and caps"]
+    E --> F{"Score ≥ threshold?"}
+    F -->|Yes| G[Report]
+    F -->|No| C
 ```
+
+For example, a private function defined in `__init__.py` loses 10 points for
+its name and 15 for its location. With no other adjustments, its score is 75.
 
 ---
 
@@ -459,23 +453,22 @@ class MyClass:
 
 **Why**: Internal API, might be used within module.
 
-### In `__init__.py` (-20%)
+### In `__init__.py` (−15 points)
+
+A package can expose a public API through its initializer. Skylos deducts
+15 points for a function or class defined there. It handles imported
+re-exports separately.
 
 ```python
 # mypackage/__init__.py
-from .module import MyClass              # -20% confidence penalty
+def build_client():
+    return Client()
 ```
 
-**Why**: Often re-exports for public API.
+### Dynamic Module (−10 points)
 
-### Dynamic Module (-30%)
-
-```python
-# If module uses eval/exec
-eval(code)                               #  All definitions -30% confidence penalty
-```
-
-**Why**: Dynamic code execution makes static analysis unreliable.
+When Skylos marks a module as dynamic, it deducts 10 points because static
+analysis may miss calls made through `eval` or `exec`.
 
 ### Test Related (-100%)
 
@@ -570,16 +563,18 @@ Check the `whitelisted` section in JSON output:
 
 ## Threshold Configuration
 
-By default, only definitions with **≥60% confidence** are reported:
+The default threshold for definitions is 60. A score equal to the threshold
+qualifies. Unused files can appear below the threshold because their score
+is used for sorting.
 
 ```bash
-# Report everything ≥60% (default)
+# Use the default threshold
 skylos .
 
 # Be stricter - only high confidence
 skylos . --confidence 80
 
-# See everything, including low confidence
+# Include low-confidence candidates. Explicit skips still apply.
 skylos . --confidence 0
 ```
 
@@ -589,9 +584,9 @@ skylos . --confidence 0
 
 | Penalty | Value | Rationale |
 |---------|-------|-----------|
-| Private name | -10% | Might be internal API |
-| Init file | -20% | Often re-exports |
-| Dynamic module | -30% | Can't trace `eval`/`exec` |
+| Private name | −10 points | Might be internal API |
+| Function or class defined in `__init__.py` | −15 points | May be part of the package API |
+| Dynamic module | −10 points | Calls may happen through `eval` or `exec` |
 | Event handler (`on_*`) | -30% | Common framework convention |
 | Watcher (`watch_*`) | -30% | Common reactive convention |
 | Abstract method match | -40% | Likely interface implementation |
@@ -601,8 +596,6 @@ skylos . --confidence 0
 | Mixin methods | -60% | Called via inheritance chain |
 | Test file/decorator | -100% | Tests aren't dead code |
 | Dunder methods | -100% | Python magic methods |
-
-These values were **calibrated empirically** across many real-world codebases.
 
 ---
 

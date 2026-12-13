@@ -180,8 +180,8 @@ skylos cloud
 skylos . --upload
 ```
 
-The generated CI workflow has a separate upload job that passes `--upload`
-on default-branch pushes.
+With Cloud uploads enabled, the generated CI workflow runs a separate
+upload job on default-branch pushes.
 
 ### Custom rules are loaded at scan time
 
@@ -270,7 +270,7 @@ There are two main cloud upload patterns.
 
 Use this for uploads from default-branch pushes without a stored API key.
 PR scans and tests run separately, without Cloud credentials or OIDC.
-`skylos cicd init` generates both paths; see [CI/CD Integration](/ci-cd#github-actions-with-oidc).
+`skylos cicd init --upload` generates both paths. See [CI/CD Integration](/ci-cd#github-actions-with-oidc).
 
 The onboarding workflow and generator options described here require
 **Skylos 4.46.0 or newer**. Skylos 4.45.0 has the older generator.
@@ -360,9 +360,14 @@ key or `SKYLOS_TOKEN`.
 
 ### Generated workflows vs OIDC
 
-On GitHub Actions, `skylos cicd init` generates a PR quality gate, a Done job
-when pytest tests or a configured test command are found, and a separate
-default-branch upload job using GitHub OIDC. Upload is on by default; use `--no-upload` to omit it.
+On GitHub Actions, `skylos cicd init` generates a PR quality gate and adds a
+Done job when it finds pytest tests or a configured test command. It adds
+Cloud uploads when it detects a saved login, `SKYLOS_TOKEN` or a repository
+link. Use `--upload` to request uploads or `--no-upload` to omit them.
+
+With the default workflow path and triggers, the
+[generated upload jobs](/ci-cd#generated-workflow-helpers) cover pushes and
+PRs to the default branch. They use GitHub OIDC separately from PR tests.
 Use `--done` or `--no-done` to override test discovery. Regenerate after
 upgrading Skylos to update the installed-version pin.
 
@@ -412,8 +417,8 @@ That is why a repo linked to the dashboard can behave differently from a local-o
 your local limits: `skylos . --gate` is a different, local gate that uses
 `[tool.skylos.gate]` and uploads nothing.
 
-A token does not pass the gate; fixing the issues does. See
-[Do I need a key to pass the gate?](/cloud#do-i-need-a-key-to-pass-the-gate)
+A token authenticates the upload. The project policy decides whether the
+scan passes. See [Using the Cloud gate in CI](/cloud#use-it-in-ci).
 
 ## 9. Recommended Rollout
 

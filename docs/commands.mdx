@@ -15,7 +15,7 @@ Start by picking the group that matches what you want to do.
 | **2** | [Code Scanning, Cleanup & Reports](#2-code-scanning-cleanup--reports) | Scan code locally for dead code, security flaws, secrets, vulnerable packages, quality issues, import cycles, and tech debt — no account or LLM needed. | `skylos . -a`, `skylos report` |
 | **3** | [Coding Agent Guardrails](#3-coding-agent-guardrails) | Check coding agents (Claude Code, Codex, Cursor) while they edit code, block fake packages or secret reads, and verify when they say "done". | `skylos agent install-hooks`, `skylos done --base main` |
 | **4** | [AI Review & AI App Safety](#4-ai-review--ai-app-safety) | Run optional LLM-assisted security audits and dead-code checks, or test guardrails and behavior of AI/LLM apps you build. | `skylos discover .`, `skylos defend .` |
-| **5** | [CI/CD & Pull Request Gates](#5-cicd--pull-request-gates) | Block failing pull requests, post inline review comments, require human approval on risky edits, and check database migrations in CI. | `skylos cicd init`, `skylos cicd gate .` |
+| **5** | [CI/CD & Pull Request Gates](#5-cicd--pull-request-gates) | Block failing pull requests, post inline review comments, require human approval on risky edits, and check database migrations in CI. | `skylos cicd init`, `skylos cicd gate --input skylos-report.json` |
 | **6** | [Release, Containers & External Scanners](#6-release-containers--external-scanners) | Check built GPU artifacts, scan pinned container images, verify signed Cloud deploy verdicts, and compare other scanners. | `skylos preflight`, `skylos image scan` |
 | **7** | [Config, Baselines & Utilities](#7-config-baselines--utilities) | Configure rules, save baselines, whitelist symbols, manage cache, and migrate settings from Sonar. | `skylos init`, `skylos baseline .` |
 | **8** | [Skylos Cloud (Optional)](#8-skylos-cloud-optional) | Upload scans to the web dashboard, share team policies and PR gates, manage linked projects, and check credits. | `skylos cloud`, `skylos login` |
@@ -60,13 +60,13 @@ A few commands have similar names. Keep these straight:
 
 | Command | What it does |
 |---|---|
-| `skylos PATH [PATH ...]` | Main scanner. Finds dead code by default; add `-a` to run all main checks (security, secrets, dependencies, quality, AI-code mistakes). Useful flags: `--diff origin/main`, `--gate`, `--coverage-report`, `--min-coverage`, `--min-new-coverage`, `--duplication`, `--max-duplication`, `--max-new-duplication`, `--code-health-base`, `--type-check`, `--ai-review`, `--profile`, `--format pretty\|concise\|json\|sarif`, `--tui`. |
+| `skylos PATH [PATH ...]` | Main scanner. Finds dead code by default; add `-a` to run all main checks (security, secrets, dependencies, quality, AI-code mistakes). Useful flags: `--diff origin/main`, `--gate`, `--strict`, `--llm`, `--no-dead-code`, `--progress off`, `--coverage-report`, `--min-coverage`, `--min-new-coverage`, `--duplication`, `--max-duplication`, `--max-new-duplication`, `--code-health-base`, `--type-check`, `--ai-review`, `--profile`, `--format pretty\|concise\|json`, `--sarif [FILE]`, `--tui`. |
 | `skylos lint [PATH]` | Checks local Python and JS/TS import cycles and configured architecture layers. |
 | `skylos debt [path]` | Calculates a technical-debt score and ranks hotspot files and trends. |
 | `skylos report [PATH \| REPORT.json]` | Generates a shareable one-page HTML or Markdown report (runs `-a` locally or reuses a saved JSON scan). |
 | `skylos suite [directory]` | Builds one combined static, debt, defense, and provenance report for a repository. |
-| `skylos explain REPORT.json [--rule RULE] [--interactive]` | Steps through a saved JSON report's source-to-sink security trace without rescanning. |
-| `skylos graph [path] [--since REF]` | Maps functions, classes, call relationships, and plain-English descriptions (`open`, `areas`, `relevant`, `show`, `find`, `impact`, `changes`, `describe`, `pending`, `import`). |
+| `skylos explain REPORT.json [--rule RULE] [--interactive]` | Steps through a saved trace without rescanning. If nothing matches, even `--format json` prints a text message and exits `1`. |
+| `skylos graph [path] [--since REF]` | Maps functions, classes, call relationships, and plain-English descriptions (`open`, `areas`, `relevant`, `show`, `find`, `impact`, `changes`, `describe`, `pending`, `import`, `report`). |
 | `skylos secrets-history [PATH]` | Scans local Git commit history for current and previously removed credentials. |
 | `skylos sbom [path] [--format cyclonedx-json\|spdx-json] [-o FILE]` | Exports a CycloneDX 1.6 or SPDX 2.3 dependency SBOM, offline by default. |
 | `skylos review [path]` | Interactively mark a finding as false positive or temporarily accepted risk locally (`list`, `restore`). Ignored in CI. |
@@ -85,7 +85,8 @@ A few commands have similar names. Keep these straight:
 |---|---|
 | `skylos done [path] [--base REF \| --session ID]` | Checks whether a branch or agent session is truly done: runs your tests itself, blocks deleted/skipped/rigged tests and silenced checks, writes a receipt. Subcommands: `done map`, `done receipt`, `done replay`. |
 | `skylos verify [path]` | Checks source files and working Python changes for AI-code mistakes (hallucinated imports, fake packages, broken APIs) without an LLM. |
-| `skylos stack {plan,verify}` | Pins a stacked set of Git branches and verifies every layer's Done receipt in CI. |
+| `skylos stack plan --base REF --layer REF --layer REF --format json` | Save the JSON manifest for a stack. Repeat `--layer` from the lowest branch to the highest. |
+| `skylos stack verify --manifest FILE --receipts-dir DIR` | Check each layer against its CI Done receipt, named `<commit>.json`. |
 | `skylos agent install-hooks [--claude\|--codex\|--cursor]` | Installs agent-loop hooks that check edits, block secret reads and bad installs, block `--no-verify`, and verify on stop. |
 | `skylos hook <event> [--client claude\|codex\|cursor]` | Entry point invoked by installed agent hooks (`session-start`, `pre-edit`, `post-edit`, `pre-read`, `pre-bash`, `post-bash`, `post-failure`, `stop`). |
 | `skylos hook recheck FILE... [--range L1:L2] \| --session` | Rechecks edited files against the post-edit blocking policy. |
@@ -94,9 +95,9 @@ A few commands have similar names. Keep these straight:
 | `skylos agent recap [PATH] [--days N]` | Summarizes what local agent hooks blocked from `.skylos/hook.log`. |
 | `skylos agent install-standards [--enforce RULE_ID]` | Installs project coding standards as native agent skills. |
 | `skylos agent check-standards [path]` | Checks code against selected project coding standards. |
-| `skylos agent pre-commit [path]` | Runs a staged local pre-commit check for security, secrets, and quality. |
+| `skylos agent pre-commit [path]` | Checks staged files. With no staged files or no findings, even `--format json` can print a text message and exit `0`. |
 | `skylos mcp [--transport stdio\|sse\|streamable-http]` | Starts the Skylos MCP server so AI assistants can call Skylos tools directly. |
-| `skylos contract <init\|validate\|inspect>` | Creates, validates, and inspects `.skylos/ai-contract.yml` hallucination contracts. |
+| `skylos contract <init\|validate\|inspect>` | Creates and validates `.skylos/ai-contract.yml`. Use `skylos contract inspect --json` to read a structured summary. |
 | `skylos provenance [path]` | Reads recorded agent attribution and declared commit associations. |
 
 **Guides:** [AI Defects](/ai-defects) · [AI Contracts](/ai-contracts) · [MCP Server](/mcp-server) · [Change Map](/change-map)
@@ -170,7 +171,7 @@ A few commands have similar names. Keep these straight:
 
 | Command | What it does |
 |---|---|
-| `skylos init` | Adds a starter `[tool.skylos]` configuration section to `pyproject.toml`. |
+| `skylos init` | Writes a starter configuration to `pyproject.toml`. **Replaces existing Skylos settings without prompting.** |
 | `skylos baseline [path]` | Saves current findings to a baseline file so future `--baseline` scans only flag new issues. |
 | `skylos whitelist [pattern\|--show]` | Adds or lists whitelisted symbols that dead-code checks should ignore. |
 | `skylos rules <command>` | Installs and manages community or local rule packs. |
@@ -178,7 +179,7 @@ A few commands have similar names. Keep these straight:
 | `skylos cache clear [path]` | Clears cached run data. |
 | `skylos badge [--plain]` | Generates a Skylos status badge snippet for your README. |
 | `skylos sonar import [properties_file] [--quality-gate FILE] [--issues FILE] [--write-config]` | Builds a Skylos migration plan (and optional `skylos.toml` plus Cloud policy JSON) from `sonar-project.properties`, Sonar quality gate exports, and reviewed issues. |
-| `skylos feedback [--github] [--print] [--type bug\|wrong-finding\|idea\|question]` | Opens a prefilled bug/feedback form you review before sending (never attaches code or secrets). |
+| `skylos feedback [--github] [--print] [--rule RULE_ID] [--type bug\|wrong-finding\|idea\|question]` | Opens a form for review. `skylos feedback --rule SKY-Q301 --print` prints the link to report a wrong finding without opening the form. |
 
 **Guides:** [Configuration](/configuration) · [Rules Reference](/rules-reference) · [FAQ](/faq)
 
