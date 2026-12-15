@@ -374,6 +374,7 @@ Dockerfile `RUN` instructions, and selected Dockerfile build inputs.
 | `SKY-D341` | Untrusted Package-Managed Tool Execution | HIGH | Package-managed tool execution auto-installs or runs unpinned external code, such as `npx -y tool@latest` |
 | `SKY-D342` | Dockerfile Remote ADD Without Checksum | HIGH | Dockerfile `ADD` fetches a remote URL without `--checksum`, allowing the build to consume mutable or tampered artifacts |
 | `SKY-D343` | Dockerfile Literal Secret Build Value | HIGH | Dockerfile `ARG` or `ENV` sets a secret-looking name to a literal value that can be baked into image layers or build metadata |
+| [SKY-D423](#sky-d423) | Dockerfile Image Runs as Root | LOW | The final image starts its program as root through an explicit `USER` or a known base image default |
 | `SKY-D344` | Trojan Source Bidirectional Unicode | HIGH | Python source contains bidirectional Unicode control characters that can visually hide or reorder executed code |
 | `SKY-D345` | Mutable Hugging Face Artifact Revision | HIGH–LOW | Hugging Face model, dataset, or artifact download uses a missing or mutable revision instead of an immutable commit SHA. HIGH for model weights, Hub file downloads and `trust_remote_code`; MEDIUM for a Hub dataset; LOW for a config, tokenizer, processor or feature extractor, which is data only |
 | `SKY-D346` | Flask Debug Mode Enabled | HIGH | Flask application enables debug mode, exposing interactive debugger behavior in unsafe contexts |
@@ -4001,6 +4002,30 @@ Update the hash when you change the referenced asset.
 Version ranges and `latest`, other hosts (Google Fonts, tag managers,
 analytics), first-party and relative URLs, templates, page fragments, generated
 or vendored pages and test files are not reported.
+
+---
+
+### Dockerfile Image Runs as Root {#sky-d423}
+
+**SKY-D423 · LOW · Dockerfile.** With `--danger`, Skylos checks the final
+stage's effective `ENTRYPOINT` or `CMD` and `USER`, including settings inherited
+from another stage. It reports a startup user of `root` or UID 0, including the
+default for known root-based images and `scratch`. Running the application with
+a dedicated user limits what it can change inside the container.
+
+```dockerfile
+FROM python:3.12-slim
+WORKDIR /app
+COPY app.py .
+USER 10001:10001
+CMD ["python", "app.py"]
+```
+
+The rule recognizes common startup handoffs to a non-root user, such as
+`gosu app python app.py`. Installing `gosu` during the build does not change the
+startup user. For an unknown base image without an explicit `USER`, Skylos
+cannot establish the default. Dockerfiles used as GitHub container actions are
+outside the rule's scope.
 
 ---
 
