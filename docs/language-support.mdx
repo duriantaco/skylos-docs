@@ -118,7 +118,7 @@ model as source-code rules.
 | Edge systemd | `*.service` | root edge services, mutable `ExecStart` paths, missing sandboxing, broad capabilities, and broad device access |
 | Rendered Kubernetes exposure | one multi-document `*.yml` or `*.yaml` bundle plus a contracted Python source file | opt-in proof from an Ingress annotated `skylos.dev/network-scope: external` (or `public`) and `skylos.dev/backend-protocol: http` through its Service and workload; `SKY-DEP001` checks direct top-level FastAPI/Flask routes against `skylos.dev/source-file` and `skylos.dev/required-guards`, `SKY-DEP002` catches an effective Flask debugger, and `SKY-DEP003` catches effective reload mode |
 | GPU release contract | `.skylos/gpu-targets.yml`, Dockerfiles, CMake/CUDA build files, TensorRT source | static target-fleet checks for driver, compute-architecture, and serialized-engine compatibility; no hardware probing |
-| Terraform | `.tf`, `.tf.json` | worldwide administrative ingress and explicitly disabled encryption on a new AWS RDS database; see [Terraform](#terraform) |
+| Terraform | `.tf`, `.tf.json` | AWS network/storage declarations (`SKY-D400`–`SKY-D408`), IAM policies & OIDC trust (`SKY-D438`, `SKY-D439`), cross-layer GitHub Actions ↔ Terraform AWS OIDC takeover (`SKY-D440`), public Lambda/KMS/SQS/SNS/ECR/Secrets Manager policies (`SKY-D441`), public EKS endpoints (`SKY-D442`), and risky ECS task definitions (`SKY-D443`); see [Terraform](#terraform) |
 
 See [Release Reliability](/release-reliability) for the Kubernetes and GPU rule
 contracts, and
@@ -338,12 +338,17 @@ above and [Dart Support](/dart-support).
 
 ### Terraform
 
-Terraform `.tf` and `.tf.json` checks cover worldwide administrative ingress
-and explicitly disabled encryption on a new AWS RDS database. They read
-modules and literal locals without running Terraform. Unknown variables,
-external modules, providers and inherited encryption remain visible in
-`analysis_summary.configuration_coverage.terraform`. These checks describe
-source declarations, not deployed resources. See the
+Terraform `.tf` and `.tf.json` checks cover AWS security-group ingress, S3/RDS/EBS/IMDS
+declarations (`SKY-D400`–`SKY-D408`), IAM wildcard/privilege-escalation policies
+(`SKY-D438`), public and OIDC role trust policies (`SKY-D439`), cross-layer
+GitHub Actions ↔ Terraform AWS OIDC takeover chains (`SKY-D440`), public
+Lambda/KMS/SQS/SNS/ECR/Secrets Manager policies (`SKY-D441`), public EKS API
+endpoints (`SKY-D442`), and high-risk ECS task definitions (`SKY-D443`). They
+read sibling files, literal locals, `jsonencode(...)`, heredocs, and local
+`data "aws_iam_policy_document"` blocks without running Terraform. Unknown
+variables, external modules, cloud data sources, and unresolved providers remain
+visible in `analysis_summary.configuration_coverage.terraform`. These checks
+describe source declarations, not deployed resources. See the
 [cloud corpus](https://github.com/duriantaco/skylos/blob/main/benchmarks/cloud/README.md)
 and
 [remaining evidence and capability gaps](https://github.com/duriantaco/skylos/blob/main/benchmarks/GAPS.md).

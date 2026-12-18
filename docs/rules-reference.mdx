@@ -175,16 +175,24 @@ in Skylos 5.6.0 and later.
 | `SKY-D406` | EBS Encryption Disabled | HIGH | Terraform `.tf`, `.tf.json` | A new EBS volume explicitly requests `encrypted = false` |
 | `SKY-D407` | Optional EC2 Metadata Tokens | HIGH | Terraform `.tf`, `.tf.json` | An instance or launch template explicitly makes metadata tokens optional |
 | `SKY-D408` | Worldwide Database Ingress | HIGH | Terraform `.tf`, `.tf.json` | A security-group ingress declaration permits worldwide TCP database or cache ports |
+| [`SKY-D438`](#sky-d438--terraform-aws-iam-wildcard-or-privilege-escalation-policy) | Terraform AWS IAM Wildcard or Privilege-Escalation Policy | HIGH | Terraform `.tf`, `.tf.json` | An IAM policy unconditionally allows wildcard admin (`*`), IAM privilege-escalation actions, wildcard `sts:AssumeRole`, `NotAction` on `*`, or unscoped `iam:PassRole` paired with service creation (including split across policies attached to the same role) |
+| [`SKY-D439`](#sky-d439--terraform-aws-iam-role-trust-policy-allows-public-or-unscoped-oidc-assumption) | Terraform AWS IAM Role Trust Policy Allows Public or Unscoped OIDC Assumption | HIGH | Terraform `.tf`, `.tf.json` | An `aws_iam_role` trust policy unconditionally allows `Principal = "*"` or `NotPrincipal`, or permits OIDC assumption without a scoped subject (`:sub`) or Cognito audience (`:aud`), including cross-repo wildcards and unguarded `ForAllValues`/`IfExists` conditions |
+| [`SKY-D440`](#sky-d440--github-actions-workflow-can-assume-an-overbroad-terraform-aws-oidc-role) | GitHub Actions Workflow Can Assume an Overbroad Terraform AWS OIDC Role | HIGH | GitHub Actions YAML, Terraform | A workflow job with `id-token: write` and `aws-actions/configure-aws-credentials` links to a Terraform `aws_iam_role` whose OIDC trust policy accepts tokens minted by an untrusted trigger (`pull_request_target`, `issue_comment`, `pull_request`, `workflow_dispatch`, or unrestricted branch pushes) |
+| [`SKY-D441`](#sky-d441--terraform-aws-unauthenticated-or-public-resource-policy) | Terraform AWS Unauthenticated or Public Resource Policy | HIGH | Terraform `.tf`, `.tf.json` | A Lambda Function URL sets `authorization_type = "NONE"`, a Lambda permission grants unscoped `principal = "*"`, or a KMS, SQS, SNS, ECR or Secrets Manager policy unconditionally allows `Principal = "*"` or `NotPrincipal` |
+| [`SKY-D442`](#sky-d442--terraform-aws-eks-public-cluster-endpoint-without-cidr-restriction) | Terraform AWS EKS Public Cluster Endpoint Without CIDR Restriction | HIGH | Terraform `.tf`, `.tf.json` | An `aws_eks_cluster` enables `endpoint_public_access` without restricting `public_access_cidrs` away from `0.0.0.0/0` or `::/0` |
+| [`SKY-D443`](#sky-d443--terraform-aws-ecs-task-definition-privileged-or-plaintext-secret) | Terraform AWS ECS Task Definition Privileged or Plaintext Secret | HIGH | Terraform `.tf`, `.tf.json` | An `aws_ecs_task_definition` sets `pid_mode = "host"`, `privileged = true`, dangerous Linux capabilities, sensitive host path volume mounts, or plaintext secrets in `environment` |
 
 These policies inspect declarations, not deployed resources. Skylos combines
-sibling files within a module and resolves bounded literal locals without
-running Terraform or contacting AWS. Input variables, even those with defaults,
-external modules, data sources, dynamic expressions and unresolved providers stay
-unknown. Per-resource outcomes are `unsafe`, `safe`, `unknown` or
-`not_applicable` in `analysis_summary.configuration_coverage.terraform`.
-Unknown is never a safe result; an explicitly required policy that cannot be
-evaluated produces an analysis error. These rules do not establish general
-cloud compliance or prove that a declaration was applied or is reachable.
+sibling files within a module and resolves bounded literal locals, JSON
+strings, `jsonencode(...)`, heredocs, and local `data "aws_iam_policy_document"`
+and `aws_iam_openid_connect_provider` declarations without running Terraform or
+contacting AWS. Input variables, even those with defaults, external modules,
+cloud data sources, dynamic expressions and unresolved providers stay unknown.
+Per-resource outcomes are `unsafe`, `safe`, `unknown` or `not_applicable` in
+`analysis_summary.configuration_coverage.terraform`. Unknown is never a safe
+result; an explicitly required policy that cannot be evaluated produces an
+analysis error. These rules do not establish general cloud compliance or prove
+that a declaration was applied or is reachable.
 
 #### Envoy listeners and saved Terraform plans
 
@@ -3902,6 +3910,88 @@ port ranges excluding these services do not trigger this rule. Unsupported
 sources, invalid declarations and runtime expressions remain unknown. A rule
 allowing all ports can produce both administrative-ingress and database-ingress
 findings; they describe different policy violations.
+
+### SKY-D438 · Terraform AWS IAM Wildcard or Privilege-Escalation Policy
+
+**HIGH · Terraform/AWS · Review.** Reports unconstrained wildcard or
+privilege-escalation permissions in `aws_iam_policy`, `aws_iam_role_policy`,
+`aws_iam_user_policy`, `aws_iam_group_policy`, and `aws_iam_role`
+`inline_policy` blocks. Covers wildcard admin (`*` / `*:*` on `*`), IAM
+privilege-escalation mutations (`iam:PutRolePolicy`, `iam:AttachRolePolicy`,
+`iam:UpdateAssumeRolePolicy`, `iam:CreateAccessKey`, `iam:CreatePolicyVersion`,
+and related actions on `*` or wildcard IAM ARNs), wildcard `sts:AssumeRole`,
+`Allow` with `NotAction` on `*`, and unscoped `iam:PassRole` combined with
+service-creation permissions in one policy or split across policies attached to
+the same `aws_iam_role`.
+
+Resolves JSON strings, heredocs, `jsonencode(...)`, module-local `local.*`
+bindings, and local `data "aws_iam_policy_document"` blocks (including
+`source_policy_documents` and `override_policy_documents`). Statements gated by
+a non-empty `Condition`, policies with an explicit `Deny`, and unresolved
+variables stay unknown.
+
+### SKY-D439 · Terraform AWS IAM Role Trust Policy Allows Public or Unscoped OIDC Assumption
+
+**HIGH · Terraform/AWS · Review.** Reports an `aws_iam_role` whose
+`assume_role_policy` unconditionally grants `Principal = "*"` or `NotPrincipal`,
+or allows `sts:AssumeRoleWithWebIdentity` from an OIDC provider without a
+repository- or tenant-scoped condition. Links both `resource` and `data`
+`aws_iam_openid_connect_provider` blocks to their declared URL.
+
+Flags missing `:sub`, org-wide or prefix-confused `StringLike` wildcards (such
+as `repo:org/*` or `repo:org/app*`), and `ForAllValues` / `IfExists` operators
+without a `Null: { key: "false" }` guard across GitHub Actions (including GHE
+Cloud), GitLab, and EKS IRSA. For Amazon Cognito Identity Pools
+(`cognito-identity.amazonaws.com`), checks that `cognito-identity.amazonaws.com:aud`
+is pinned to a concrete pool ID or pool reference rather than missing or
+wildcarded.
+
+### SKY-D440 · GitHub Actions Workflow Can Assume an Overbroad Terraform AWS OIDC Role
+
+**HIGH · GitHub Actions YAML + Terraform · Review.** Links
+`.github/workflows/*.yml` jobs that request `id-token: write` and call
+`aws-actions/configure-aws-credentials` to the Terraform `aws_iam_role` they
+assume (by matching `:role/<name>`, workflow/job `env:`, `name_prefix`, or a
+single unambiguous repo OIDC role).
+
+Reports when an untrusted trigger can mint a GitHub OIDC token accepted by that
+role's trust policy: `pull_request_target` or `issue_comment` bypassing a
+base-branch `:ref:refs/heads/main` lock, `pull_request` matching a role that
+allows `pull_request` or `*`, or unrestricted branch pushes and
+`workflow_dispatch` without a deployment `environment:` against a wildcard ref
+policy. Respects job and step `if:` event exclusions, maintainer/same-repo
+gates, protected-branch ref gates, disabled jobs (`if: false`), and
+environment-locked trust policies.
+
+### SKY-D441 · Terraform AWS Unauthenticated or Public Resource Policy
+
+**HIGH · Terraform/AWS · Review.** Reports unauthenticated or unconditional
+wildcard public access in `aws_lambda_function_url` (`authorization_type =
+"NONE"`), unscoped `aws_lambda_permission` (`principal = "*"` without
+`source_arn`, `source_account`, or `principal_org_id`), and resource policies
+on `aws_kms_key`, `aws_kms_key_policy`, `aws_sqs_queue_policy`,
+`aws_sns_topic_policy`, `aws_ecr_repository_policy`, and
+`aws_secretsmanager_secret_policy` granting unconditional `Allow` to
+`Principal = "*"` or `NotPrincipal`.
+
+### SKY-D442 · Terraform AWS EKS Public Cluster Endpoint Without CIDR Restriction
+
+**HIGH · Terraform/AWS · Review.** Reports an `aws_eks_cluster` whose
+`vpc_config` explicitly enables `endpoint_public_access = true` without
+restricting `public_access_cidrs`, or sets `public_access_cidrs` covering
+`0.0.0.0/0` or `::/0` (including split-world CIDR unions). Explicitly setting
+`endpoint_public_access = false` or restricting `public_access_cidrs` to
+non-world ranges is marked safe; omitted settings remain unknown.
+
+### SKY-D443 · Terraform AWS ECS Task Definition Privileged or Plaintext Secret
+
+**HIGH · Terraform/AWS · Review.** Reports an `aws_ecs_task_definition` that
+sets `pid_mode = "host"`, runs a container with `privileged = true`, adds
+dangerous Linux capabilities (`ALL`, `SYS_ADMIN`, `NET_ADMIN`, `SYS_PTRACE`,
+`DAC_OVERRIDE`, `SYS_MODULE`, with or without a `CAP_` prefix), mounts a
+sensitive host path (`/`, `/etc`, `/proc`, `/sys`, `/var/lib/kubelet`, or
+container runtime sockets such as `/var/run/docker.sock`), or puts a literal
+secret in `environment` instead of `secrets[].valueFrom`.
 
 ### SKY-D409 · Privileged Kubernetes Container
 
