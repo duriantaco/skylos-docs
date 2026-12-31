@@ -432,13 +432,22 @@ blocked run ends with one `Next:` line: the first fix and the exact command to
 rerun.
 
 Exit `0` on pass, `1` when a blocking check fails or does not finish, and `2`
-when Skylos could not run. Settings come only from `[tool.skylos.done]` at the
-base (see [Where Settings Come From](./configuration#where-settings-come-from)),
-so a change cannot loosen its own gate. See the
+when Skylos could not run. Done reads the [trusted base settings](./configuration#where-settings-come-from)
+from `[done]` in a standalone Skylos file or `[tool.skylos.done]` in
+`pyproject.toml`, so a change cannot loosen its own gate. See the
 [done gate guide](https://github.com/duriantaco/skylos/blob/main/docs/done-gate.md)
-for every check and its limits, and
+for every check and its limits.
+
+A passing receipt records the structural checks and test results. It means
+the configured blocking checks passed. Business acceptance needs independent
+tests based on the requirements.
+
+To run the original suite and its data against the PR code,
+[replay base tests with frozen fixtures](./ci-cd#replay-base-tests-with-frozen-fixtures)
+in a separate CI job. The
 [`skylos done replay`](https://github.com/duriantaco/skylos/blob/main/docs/regression-replay-prototype.md)
-for the prototype that checks whether one pytest test catches a regression.
+prototype checks whether one pytest test catches a regression by swapping
+selected source files while keeping the fixed commit's fixtures.
 
 To include the installed project type checker in Done, use `--type-check`.
 

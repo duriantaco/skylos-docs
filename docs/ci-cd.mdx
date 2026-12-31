@@ -250,6 +250,66 @@ Use `SKYLOS_TOKEN` for:
 For GitHub OIDC, `skylos sync pull` uses the same accepted CI identity as the
 upload. It does not require a stored token in the default-branch upload job.
 
+## Replay base tests with frozen fixtures
+
+Done runs tests on the PR checkout. If the PR changes both the code and a
+file of expected answers, those tests can still pass. To check the new code
+against the original answers, run this separate job alongside `skylos done`.
+
+Commit a manifest such as `ci/base-test-paths.txt` on the trusted base
+branch. List the suite, helpers, settings, inputs and expected outputs,
+including files outside `tests/`. Use one literal repository-relative path
+per line, with no blank lines or comments. Include only paths tracked at
+the merge base. List a whole directory if the tests scan it for cases.
+Leave out production data you want to test at the PR revision.
+
+```text
+tests/
+conftest.py
+pytest.ini
+data/ledger.json
+golden/
+```
+
+Use a trusted workflow and a disposable job with no secrets or write
+permissions. Start from a fresh checkout of the PR head with full history.
+This Bash example targets `main`. Adapt the branch, pytest settings and
+install step to your project. Install from the replay worktree **after**
+restoring the files. An editable install from the original checkout can
+still load code and package data from there.
+
+```bash
+set -euo pipefail
+head=$(git rev-parse HEAD)
+base=$(git merge-base origin/main "$head")
+manifest="$RUNNER_TEMP/base-test-paths.txt"
+git show "$base:ci/base-test-paths.txt" > "$manifest"
+git worktree add --detach "$RUNNER_TEMP/replay" "$head"
+cd "$RUNNER_TEMP/replay"
+git --literal-pathspecs restore --source="$base" --staged --worktree \
+  --pathspec-from-file="$manifest"
+unset PYTHONPATH
+python -m venv "$RUNNER_TEMP/replay-venv"
+py="$RUNNER_TEMP/replay-venv/bin/python"
+"$py" -m pip install -e . pytest
+"$py" -m pytest -q -c pytest.ini tests/
+```
+
+Git reads the manifest and listed paths from the merge base. It restores
+deleted files and removes tracked files the PR added inside listed
+directories. [Protect the manifest and fixtures](./configuration#protect-fixture-files-in-done)
+to flag edits in Done too.
+
+Unlisted files still come from the PR. Use the same config path in the
+manifest and after `-c` so a new `pytest.toml` cannot take precedence.
+If the suite needs no `conftest.py` above `tests/`, add `--confcutdir=tests`
+to exclude a new root `conftest.py`. Done checks for changes to test settings
+and hooks (SKY-A112). Pin any external data separately.
+
+Keep the replay result alongside the Done receipt. Both can pass when the
+suite omits a business rule. Check those rules with independent acceptance
+tests.
+
 ## Advisory Quality Checks
 
 When adopting standards-backed quality checks in an existing repository, run them as advisory first. The workflow should warn, annotate, and write a summary, but return exit code 0 until legacy findings are under control.

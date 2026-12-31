@@ -1686,12 +1686,14 @@ files, are excused; unexplained runtime deselection is not.
 | | |
 |---|---|
 | **Severity** | HIGH |
-| **Languages** | Repository configuration and hook files |
+| **Languages** | Repository configuration, hooks and protected files of any type |
 | **What** | The change edits protected paths, `[tool.skylos]` settings, or a CI workflow that runs Skylos |
 
-Protected paths include the configured agent hook and Skylos settings files.
-The change's own working-tree configuration cannot loosen this gate because
-Skylos reads done-gate settings from the trusted base.
+The defaults cover Skylos settings and agent hooks. You can also
+[protect fixture files](./configuration#protect-fixture-files-in-done)
+anywhere in the repository. SKY-A114 flags changes to those paths. It
+does not restore the files or judge the new answers. Done reads settings
+from the trusted base so the change cannot loosen its own gate.
 
 ### SKY-A115 · Test Answer Hard-Coded in Code
 

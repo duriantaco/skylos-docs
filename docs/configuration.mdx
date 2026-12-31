@@ -170,6 +170,52 @@ type_check = "block" # off (default), advise, or block
 See [Type Checking](./type-checking) for execution boundaries, baseline
 requirements and diagnostic origins.
 
+### Protect fixture files in Done
+
+Use `protected_paths` to flag changes to test inputs and expected answers,
+including files outside `tests/`. Set it on the
+[trusted base branch](#where-settings-come-from). Use `[tool.skylos.done]`
+in `pyproject.toml` or `[done]` in `skylos.toml` or `.skylos.toml`.
+
+**Skylos 5.14.0** replaces the default list when you set `protected_paths`,
+even to `[]`. This example keeps all six defaults and adds three fixture
+paths and the [replay manifest](./ci-cd#replay-base-tests-with-frozen-fixtures).
+
+```toml
+[tool.skylos.done]
+protected_paths = [
+  ".skylos/",
+  ".claude/settings.json",
+  ".claude/settings.local.json",
+  ".codex/hooks.json",
+  ".codex/config.toml",
+  ".cursor/hooks.json",
+  "tests/fixtures/",
+  "data/ledger.json",
+  "golden/",
+  "ci/base-test-paths.txt",
+]
+```
+
+Use repository-relative files, directory prefixes ending in `/`, or glob
+patterns. Done uses the first 100 entries. SKY-A114 flags edits for review.
+It leaves the files in place.
+
+**Upcoming option — upgrade CI first.** Skylos 5.14.0 and earlier silently
+ignore `extra_protected_paths`. Only switch to this example once every
+runner supports it.
+
+```toml
+[tool.skylos.done]
+extra_protected_paths = [
+  "tests/fixtures/", "data/ledger.json", "golden/", "ci/base-test-paths.txt",
+]
+```
+
+Leave `protected_paths` unset to keep the defaults, including future ones.
+If you set it, extras extend your replacement list. The combined limit is
+100 distinct paths, with the original list taking priority.
+
 ### Contribution Signals
 
 The `[tool.skylos.contribution]` section controls AI-code defect signal capture.

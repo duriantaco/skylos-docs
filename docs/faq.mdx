@@ -160,10 +160,16 @@ change only deletes the decorator line.
 
 ### Does `skylos done` catch every way to fake a finished change?
 
-No. It compares test functions (pytest, unittest, JavaScript/TypeScript), so
-rewriting a custom test-runner script or deleting cases from a test data file
-is not caught, and a test can still be weakened in ways its static assertion
-count cannot see. See the done gate's
+No. A PR can change expected balances in `data/ledger.json` without changing
+the test functions or case count. Done runs the tests with the PR's data.
+[Protect fixture files](./configuration#protect-fixture-files-in-done) to flag
+edits and [replay the base suite](./ci-cd#replay-base-tests-with-frozen-fixtures)
+to check the code against the original answers.
+
+Done can also miss changes to a custom test runner or weaker assertions
+that keep the same count. A passing receipt means the configured blocking
+checks passed. Even a replay can miss a business rule the suite never tests.
+Use independent acceptance tests for those rules. See the done gate's
 [limits](https://github.com/duriantaco/skylos/blob/main/docs/done-gate.md#not-yet)
 and its
 [benchmark](https://github.com/duriantaco/skylos/blob/main/docs/done-gate-benchmark.md).
